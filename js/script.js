@@ -1,0 +1,235 @@
+const SHOP_WHATSAPP="8801969517099"; // দোকানের হোয়াটসঅ্যাপ নম্বর (৮৮০ সহ)
+const BASE_DELIVERY=50,DISCOUNT_DELIVERY=30,FREE_DELIVERY_AT=1500,DISCOUNT_AT=1000;
+let P=[
+ {id:1,n:"মিনিকেট চাল",c:"মুদি",u:"কেজি",p:78,d:"পরিষ্কার, ঝরঝরে রান্নার চাল।",k:"#0e5a5f"},
+ {id:2,n:"মসুর ডাল",c:"মুদি",u:"কেজি",p:130,d:"দেশি মসুর, বাছাই করা।",k:"#a0522d"},
+ {id:3,n:"সয়াবিন তেল",c:"মুদি",u:"লিটার",p:190,d:"রান্নার পরিশোধিত তেল।",k:"#b8860b"},
+ {id:4,n:"চিনি",c:"মুদি",u:"কেজি",p:135,d:"সাদা দানাদার চিনি।",k:"#5d6f8a"},
+ {id:5,n:"আটা",c:"মুদি",u:"কেজি",p:60,d:"রুটি-পরোটার জন্য।",k:"#8a6d3b"},
+ {id:6,n:"লবণ",c:"মুদি",u:"কেজি",p:45,d:"আয়োডিনযুক্ত।",k:"#3f7f7a"},
+ {id:7,n:"গায়ে মাখার সাবান",c:"প্রসাধনী",u:"পিস",p:45,d:"সুগন্ধি, নরম সাবান।",k:"#8a3b6e"},
+ {id:8,n:"শ্যাম্পু",c:"প্রসাধনী",u:"বোতল",p:220,d:"৩৪০ মিলি।",k:"#2e6f9e"},
+ {id:9,n:"টুথপেস্ট",c:"প্রসাধনী",u:"পিস",p:120,d:"ফ্লোরাইডযুক্ত।",k:"#3d8f5a"},
+ {id:10,n:"অ্যাক্সারসাইজ খাতা",c:"স্টেশনারি",u:"পিস",p:60,d:"১৬০ পৃষ্ঠা, রুলটানা।",k:"#7a1f3d"},
+ {id:11,n:"বলপেন",c:"স্টেশনারি",u:"ডজন",p:120,d:"নীল কালির বলপেন।",k:"#2f4f9e"},
+ {id:12,n:"কাপড় কাচার পাউডার",c:"ঘরের জিনিস",u:"প্যাকেট",p:150,d:"১ কেজির প্যাকেট।",k:"#0e7a9e"},
+ {id:13,n:"মোমবাতি",c:"ঘরের জিনিস",u:"প্যাকেট",p:40,d:"৬টির প্যাকেট।",k:"#c58a1c"},
+ {id:14,n:"চা পাতা",c:"পানীয় ও নাস্তা",u:"প্যাকেট",p:220,d:"৪০০ গ্রাম, কড়া লিকার।",k:"#6b3e26"},
+ {id:15,n:"বিস্কুট",c:"পানীয় ও নাস্তা",u:"প্যাকেট",p:30,d:"মচমচে, দুধের স্বাদ।",k:"#c0562b"},
+ {id:16,n:"নুডলস",c:"পানীয় ও নাস্তা",u:"প্যাকেট",p:25,d:"২ মিনিটে তৈরি।",k:"#d9822b"},
+ {id:17,n:"শিশুর ডায়াপার",c:"শিশুদের জিনিস",u:"প্যাকেট",p:650,d:"মাঝারি আকার, ৩০টি।",k:"#e07a9a"},
+ {id:18,n:"বেবি পাউডার",c:"শিশুদের জিনিস",u:"বোতল",p:180,d:"২০০ গ্রাম।",k:"#6aa6c9"}
+];
+try{const s=JSON.parse(document.getElementById("data").textContent);if(s&&Array.isArray(s.items))P=s.items}catch(e){}
+const $=id=>document.getElementById(id);
+const bn=n=>String(n).replace(/\d/g,d=>"০১২৩৪৫৬৭৮৯"[d]);
+const en=s=>String(s).replace(/[০-৯]/g,d=>"০১২৩৪৫৬৭৮৯".indexOf(d));
+const esc=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const cats=()=>["সব",...new Set(P.map(x=>x.c))];
+const KS=["#0e5a5f","#a0522d","#8a3b6e","#2e6f9e","#7a1f3d","#3d8f5a","#c58a1c","#5d6f8a"];
+let cat="সব",q="",cart={};
+
+function filters(){
+  $("filters").innerHTML=cats().map(c=>`<button aria-pressed="${c===cat}" data-c="${esc(c)}">${esc(c)}</button>`).join("");
+  $("filters").querySelectorAll("button").forEach(b=>b.onclick=()=>{cat=b.dataset.c;filters();grid()});
+}
+function grid(){
+  const L=P.filter(x=>(cat==="সব"||x.c===cat)&&(!q||(x.n+x.d+x.c).includes(q)));
+  $("grid").innerHTML=L.length?L.map(x=>`
+  <article class="item"><div class="swatch${x.img?" has":""}" style="background:${esc(x.k)}">${x.img?`<img src="${esc(x.img)}" alt="${esc(x.n)}" loading="lazy">`:esc(x.n[0])}</div>
+  <div class="body"><h3>${esc(x.n)}</h3><small>${esc(x.d||x.c)}</small>
+  <div class="row"><span class="price">${bn(x.p)} টাকা<small> / ${esc(x.u)}</small></span><button class="add" data-id="${x.id}"${x.o?" disabled":""}>${x.o?"স্টক শেষ":"যোগ করুন"}</button></div></div></article>`).join(""):'<p class="empty">এই নামে কোনো পণ্য পাওয়া যায়নি।</p>';
+  $("grid").querySelectorAll(".add").forEach(b=>b.onclick=()=>{
+    const card=b.closest(".item"),x=P.find(p=>p.id==b.dataset.id);
+    add(+b.dataset.id,1);
+    if(card){
+      card.classList.remove("just-added");void card.offsetWidth;card.classList.add("just-added");
+      setTimeout(()=>card.classList.remove("just-added"),650);
+      flyToCart(card);
+    }
+    /* brief confirmation on the button itself */
+    clearTimeout(b._t);b.classList.add("added");
+    b._t=setTimeout(()=>b.classList.remove("added"),900);
+    if(x)announce(x.n+" কার্টে যোগ হয়েছে।");
+  });
+}
+/* পণ্য কার্টে উড়ে যাওয়ার অ্যানিমেশন */
+function flyToCart(card){
+  const target=$("floatingCart");
+  if(!target)return;
+  if(window.matchMedia("(prefers-reduced-motion: reduce)").matches){bumpCart();return;}
+  const sw=card.querySelector(".swatch")||card;
+  const a=sw.getBoundingClientRect(),t=target.getBoundingClientRect();
+  const size=Math.max(44,Math.min(72,Math.round(a.width*0.45)));
+  const chip=document.createElement("div");
+  chip.className="fly-chip";
+  chip.style.width=chip.style.height=size+"px";
+  chip.style.left=(a.left+a.width/2-size/2)+"px";
+  chip.style.top=(a.top+a.height/2-size/2)+"px";
+  chip.innerHTML=sw.innerHTML;
+  const cs=getComputedStyle(sw);
+  chip.style.background=cs.backgroundColor;chip.style.color=cs.color;
+  document.body.appendChild(chip);
+  const dx=(t.left+t.width/2)-(a.left+a.width/2),dy=(t.top+t.height/2)-(a.top+a.height/2);
+  const lift=Math.min(130,Math.abs(dy)*0.3+50);
+  const anim=chip.animate([
+    {transform:"translate(0,0) scale(1)",opacity:1},
+    {transform:`translate(${dx*0.45}px,${dy*0.4-lift}px) scale(1.06)`,opacity:1,offset:.45},
+    {transform:`translate(${dx}px,${dy}px) scale(.28)`,opacity:.15}
+  ],{duration:680,easing:"cubic-bezier(.4,.05,.35,1)"});
+  const done=()=>{chip.remove();bumpCart();};
+  anim.onfinish=done;anim.oncancel=done;
+  setTimeout(()=>{if(chip.isConnected)done()},1200);
+}
+function bumpCart(){
+  ["floatingCart","open"].forEach(id=>{const el=$(id);if(!el)return;
+    el.classList.remove("bump");void el.offsetWidth;el.classList.add("bump");
+    setTimeout(()=>el.classList.remove("bump"),450);});
+}
+function announce(msg){const el=$("live");if(el)el.textContent=msg;}
+function add(id,n){cart[id]=(cart[id]||0)+n;if(cart[id]<=0)delete cart[id];render()}
+function sub(){return Object.keys(cart).reduce((s,id)=>s+P.find(p=>p.id==id).p*cart[id],0)}
+function render(){
+  const ids=Object.keys(cart);let n=0;
+  $("lines").innerHTML=ids.length?ids.map(id=>{const x=P.find(p=>p.id==id),k=cart[id];n+=k;
+    return `<div class="line"><div><strong>${esc(x.n)}</strong><br><small>${bn(x.p)} টাকা / ${esc(x.u)}</small></div>
+    <div class="qty"><button data-id="${id}" data-d="-1" aria-label="কমান">−</button><span>${bn(k)}</span><button data-id="${id}" data-d="1" aria-label="বাড়ান">+</button></div></div>`}).join(""):'<div class="empty">কার্ট এখনো খালি। পণ্য যোগ করুন।</div>';
+  $("lines").querySelectorAll(".qty button").forEach(b=>b.onclick=()=>add(+b.dataset.id,+b.dataset.d));
+  $("total").textContent=bn(sub())+" টাকা";$("cnt").textContent=bn(n);if($("floatCnt"))$("floatCnt").textContent=bn(n);if(typeof updateDeliveryProgress==="function")updateDeliveryProgress();
+}
+function open_(){sum();$("drawer").classList.add("open");$("drawer").setAttribute("aria-hidden","false")}
+function close_(){$("drawer").classList.remove("open");$("drawer").setAttribute("aria-hidden","true")}
+$("open").onclick=open_;$("close").onclick=close_;$("floatingCart").onclick=open_;
+
+/* খোঁজা */
+$("si").oninput=()=>{q=$("si").value.trim();cat="সব";filters();grid()};
+function focusSearch(){$("menu").scrollIntoView({block:"start"});setTimeout(()=>$("si").focus(),300)}
+$("sbtn").onclick=focusSearch;$("msearch").onclick=focusSearch;
+
+/* মেনু */
+const mm=$("mm");
+function closeMenu(){mm.hidden=true;$("mbtn").setAttribute("aria-expanded","false")}
+$("mbtn").onclick=e=>{e.stopPropagation();mm.hidden=!mm.hidden;$("mbtn").setAttribute("aria-expanded",String(!mm.hidden))};
+mm.onclick=e=>{if(e.target.closest("a,button"))closeMenu()};
+document.addEventListener("click",e=>{if(!mm.contains(e.target))closeMenu()});
+
+/* অগ্রিম পেমেন্ট নির্বাচন */
+function updateAdvancePaymentFields(){const pay=document.querySelector('input[name="pay"]:checked')?.value;const show=pay==="বিকাশ"||pay==="নগদ";$("advancePaymentFields").hidden=!show;if(!show){$("trxid").value="";$("paidBefore").checked=false;}}
+document.querySelectorAll('input[name="pay"]').forEach(r=>r.addEventListener("change",updateAdvancePaymentFields));
+
+/* অর্ডার শিট */
+function deliveryFee(){const s=sub();return s>=FREE_DELIVERY_AT?0:(s>=DISCOUNT_AT?DISCOUNT_DELIVERY:BASE_DELIVERY)}
+function updateDeliveryProgress(){
+  const s=sub(),f=deliveryFee(),saved=BASE_DELIVERY-f;let msg="";
+  if(s>=FREE_DELIVERY_AT)msg="অভিনন্দন! আপনি ৫০ টাকা ডেলিভারি সাশ্রয় করেছেন। সম্পূর্ণ ফ্রি ডেলিভারি!";
+  else if(s>=DISCOUNT_AT)msg=`আপনি ২০ টাকা ডেলিভারি সাশ্রয় করছেন। আর ${bn(FREE_DELIVERY_AT-s)} টাকা কিনলে ৫০ টাকা সাশ্রয়—ফ্রি ডেলিভারি!`;
+  else msg=`আর ${bn(DISCOUNT_AT-s)} টাকা কিনলে ডেলিভারি চার্জ ৫০ টাকা থেকে ৩০ টাকা হবে। আর ${bn(FREE_DELIVERY_AT-s)} টাকা কিনলে সম্পূর্ণ ফ্রি ডেলিভারি!`;
+  const pct=Math.min(100,Math.max(0,s/FREE_DELIVERY_AT*100));
+  const block=`${msg}<div class="track"><div class="fill" style="width:${pct}%"></div></div>`;
+  if($("deliveryProgress"))$("deliveryProgress").innerHTML=block;
+  if($("deliveryProgressCart"))$("deliveryProgressCart").innerHTML=block;
+}
+function sum(){const ids=Object.keys(cart),s=sub(),f=deliveryFee(),total=s+f;
+  $("sum").innerHTML=ids.length?ids.map(id=>{const x=P.find(p=>p.id==id);return `<div><span>${esc(x.n)} × ${bn(cart[id])} ${esc(x.u)}</span><span>${bn(x.p*cart[id])} টাকা</span></div>`}).join("")+`<div><span>পণ্যের মোট</span><span>${bn(s)} টাকা</span></div><div><span>ডেলিভারি চার্জ</span><span>${f===0?"বিনামূল্যে":bn(f)+" টাকা"}</span></div><div><span>ডেলিভারি সাশ্রয়</span><span>${bn(BASE_DELIVERY-f)} টাকা</span></div><div style="font-weight:700"><span>সর্বমোট</span><span>${bn(total)} টাকা</span></div>`:"কার্ট খালি। আগে পণ্য যোগ করুন।";
+  updateDeliveryProgress();}
+function openSheet(){close_();closeMenu();sum();
+  $("ov").classList.add("on");$("sheet").classList.add("on");$("sheet").setAttribute("aria-hidden","false")}
+function closeSheet(){$("sheet").classList.remove("on");$("sheet").setAttribute("aria-hidden","true");if(!$("adm").classList.contains("on"))$("ov").classList.remove("on")}
+$("sheetbtn").onclick=openSheet;$("mos").onclick=openSheet;$("sx").onclick=closeSheet;
+$("order").onclick=()=>{
+  const ids=Object.keys(cart);
+  if(!ids.length){$("err").textContent="আগে কার্টে পণ্য যোগ করুন।";return}
+  const nm=$("nm").value.trim(),ph=$("ph").value.trim(),ad=$("ad").value.trim();
+  if(!nm||!ph||!ad){$("err").textContent="নাম, মোবাইল নম্বর ও ঠিকানা দিন।";return}
+  if(!/^(\+?88)?01[3-9]\d{8}$/.test(en(ph).replace(/[\s-]/g,""))){$("err").textContent="সঠিক মোবাইল নম্বর দিন, যেমন ০১৭XXXXXXXX।";return}
+  $("err").textContent="";
+  const s=sub(),f=deliveryFee(),total=s+f,pay=document.querySelector('input[name="pay"]:checked').value,nt=$("nt").value.trim();
+  const isWallet=pay==="বিকাশ"||pay==="নগদ",trxid=$("trxid").value.trim(),paidBefore=$("paidBefore").checked;
+  if(isWallet&&(!paidBefore||!trxid)){$("err").textContent="ক্যাশব্যাক পেতে অর্ডার নিশ্চিত করার আগে পেমেন্ট করুন, TrxID দিন এবং নিশ্চিতকরণ বক্সে টিক দিন।";return;}
+  const cashback=isWallet&&paidBefore?Math.round(s*0.02):0;
+  const now=new Date();
+  const orderStamp=now.toLocaleString("bn-BD",{timeZone:"Asia/Dhaka",dateStyle:"medium",timeStyle:"short"});
+  const bdHour=Number(new Intl.DateTimeFormat("en-US",{timeZone:"Asia/Dhaka",hour:"2-digit",hourCycle:"h23"}).format(now));
+  const afterNine=bdHour>=21;
+  const afterNineNotice="আমাদের অনলাইন শপ রাত ৯টার পর বন্ধ হয়ে যায়। তাই আপনার অর্ডারটি আমরা আগামীকাল সকাল ৮টা থেকে ৯টার মধ্যে পৌঁছে দেব, ইনশাআল্লাহ। এই ডেলিভারি সময়ে আপনার সম্মতি থাকলে OK চাপ দিয়ে অর্ডার কনফার্ম করুন।";
+  if(afterNine && !window.confirm(afterNineNotice)){
+    $("err").textContent="আপনি ডেলিভারির সময়ে সম্মতি দেননি। অর্ডারটি পাঠানো হয়নি।";
+    return;
+  }
+  const deliveryPromise=afterNine?"রাত ৯টার পর অর্ডার: গ্রাহক আগামীকাল সকাল ৮টা থেকে ৯টার মধ্যে ডেলিভারিতে সম্মতি দিয়েছেন।":"আপনার অর্ডারটি ৬ থেকে ৭ ঘণ্টার মধ্যে আপনার ঠিকানায় পৌঁছে যাবে।";
+  const L=ids.map(id=>{const x=P.find(p=>p.id==id),k=cart[id];return `• ${x.n} × ${bn(k)} ${x.u} = ${bn(x.p*k)} টাকা`});
+  const m=`নতুন অর্ডার\nঅর্ডার গ্রহণের সময়: ${orderStamp}\n${L.join("\n")}\nপণ্যের মোট: ${bn(s)} টাকা\nডেলিভারি চার্জ: ${f?bn(f)+" টাকা":"বিনামূল্যে"}\nডেলিভারি সাশ্রয়: ${bn(BASE_DELIVERY-f)} টাকা\nসর্বমোট: ${bn(total)} টাকা\n${cashback?`অগ্রিম পেমেন্ট ক্যাশব্যাক: ${bn(cashback)} টাকা\nTrxID: ${trxid}`:"ক্যাশব্যাক: প্রযোজ্য নয়"}\n\nনাম: ${nm}\nফোন: ${ph}\nঠিকানা: ${ad}\nপেমেন্ট: ${pay}\n\n${deliveryPromise}${nt?"\nনির্দেশনা: "+nt:""}`;
+  window.open("https://wa.me/"+SHOP_WHATSAPP+"?text="+encodeURIComponent(m),"_blank");
+};
+
+/* নিরাপদ অনলাইন অ্যাডমিন: Supabase Auth + Database + Storage */
+const SUPABASE_URL="https://gprovtkwemjpdoutcdng.supabase.co";
+const SUPABASE_ANON_KEY="sb_publishable_aq6uGF_63-oEh1IHpEUcCw_Zo3D3Cmi";
+let sb=null,adminUser=null,editing=null,pend="";
+const configured=()=>SUPABASE_URL.startsWith("https://")&&!SUPABASE_URL.includes("PASTE_")&&SUPABASE_ANON_KEY.length>30&&!SUPABASE_ANON_KEY.includes("PASTE_");
+if(configured()&&window.supabase) sb=window.supabase.createClient(SUPABASE_URL,SUPABASE_ANON_KEY);
+function adminButton(){ $("madm").textContent=adminUser?"এডমিন প্যানেল":"এডমিন লগইন"; }
+async function refreshProducts(){
+  if(!sb)return;
+  const {data,error}=await sb.from("products").select("*").order("id");
+  if(error){console.error(error);return;}
+  P=(data||[]).map(x=>({id:x.id,n:x.name,c:x.category,u:x.unit,p:Number(x.price),d:x.description||"",k:x.color||"#216344",img:x.image_url||"",o:!!x.out_of_stock}));
+  applyAll();
+}
+async function loginAdmin(){
+  if(!configured()){alert("অনলাইন অ্যাডমিন চালু করতে Supabase Project URL ও anon key বসাতে হবে। নিচের সেটআপ নির্দেশনা দেখুন।");return;}
+  if(adminUser){openAdm();return;}
+  const email=prompt("অ্যাডমিন ইমেইল লিখুন:");if(!email)return;
+  const password=prompt("অ্যাডমিন পাসওয়ার্ড লিখুন:");if(!password)return;
+  const {data,error}=await sb.auth.signInWithPassword({email,password});
+  if(error){alert("লগইন হয়নি: "+error.message);return;}
+  const {data:allowed,error:ae}=await sb.from("shop_admins").select("user_id").eq("user_id",data.user.id).maybeSingle();
+  if(ae||!allowed){await sb.auth.signOut();alert("এই অ্যাকাউন্টের অ্যাডমিন অনুমতি নেই।");return;}
+  adminUser=data.user;adminButton();await refreshProducts();openAdm();
+}
+if(sb){sb.auth.getSession().then(async({data})=>{if(data.session){const u=data.session.user;const {data:a}=await sb.from("shop_admins").select("user_id").eq("user_id",u.id).maybeSingle();if(a){adminUser=u;adminButton();}}});}
+function applyAll(){for(const id of Object.keys(cart))if(!P.find(p=>p.id==id))delete cart[id];filters();grid();render()}
+function aList(){
+  $("acl").innerHTML=cats().slice(1).map(c=>`<option value="${esc(c)}">`).join("");
+  $("alist").innerHTML=P.length?P.map(x=>`<div class="arow">${x.img?`<img src="${esc(x.img)}" alt="">`:`<span class="th" style="background:${esc(x.k)}">${esc(x.n[0])}</span>`}<div class="t"><strong>${esc(x.n)}</strong>${x.o?" (স্টক শেষ)":""}<br><small>${bn(x.p)} টাকা / ${esc(x.u)}, ${esc(x.c)}</small></div><button class="ib" data-e="${x.id}">সম্পাদনা</button><button class="ib" data-x="${x.id}">মুছুন</button></div>`).join(""):'<p class="empty">তালিকা খালি।</p>';
+}
+function prev(){$("aprev").innerHTML=pend?`<img src="${esc(pend)}" alt=""><button class="ib" id="arm">ছবি সরান</button>`:""}
+function resetForm(){editing=null;pend="";["an","ac","ap","ad2"].forEach(i=>$(i).value="");$("ai").value="";$("au").value="পিস";$("as").checked=true;prev();$("aft").textContent="নতুন পণ্য যোগ করুন";$("asave").textContent="তালিকায় যোগ করুন";$("acancel").hidden=true;$("aerr").textContent=""}
+$("acancel").onclick=resetForm;
+$("alist").onclick=e=>{const b=e.target.closest("button");if(!b)return;
+  if(b.dataset.e){const x=P.find(p=>p.id==b.dataset.e);editing=x.id;pend=x.img||"";$("an").value=x.n;$("ac").value=x.c;$("ap").value=x.p;$("au").value=x.u;$("ad2").value=x.d||"";$("as").checked=!x.o;prev();$("aft").textContent="সম্পাদনা: "+x.n;$("asave").textContent="পরিবর্তন সংরক্ষণ";$("acancel").hidden=false;$("an").scrollIntoView({block:"center"});return;}
+  if(b.dataset.x){if(b.dataset.s){(async()=>{const {error}=await sb.from("products").delete().eq("id",b.dataset.x);if(error){alert("মুছতে সমস্যা: "+error.message);return;}P=P.filter(p=>p.id!=b.dataset.x);if(editing==b.dataset.x)resetForm();applyAll();aList();})();}else{b.dataset.s=1;b.textContent="নিশ্চিত? মুছুন";}}
+};
+function shrink(f){return new Promise(res=>{const i=new Image();i.onload=()=>{const s=Math.min(1,1000/Math.max(i.width,i.height)),c=document.createElement("canvas");c.width=Math.round(i.width*s);c.height=Math.round(i.height*s);c.getContext("2d").drawImage(i,0,0,c.width,c.height);c.toBlob(b=>res(b||f),"image/jpeg",.82);};i.onerror=()=>res(f);i.src=URL.createObjectURL(f);});}
+$("ai").onchange=async()=>{const f=$("ai").files[0];if(!f)return;if(!sb||!adminUser){$("aerr").textContent="আগে Supabase অ্যাডমিন লগইন চালু করুন।";return;}$("aerr").textContent="ছবি আপলোড হচ্ছে...";
+  try{const blob=await shrink(f),path=`${Date.now()}-${Math.random().toString(36).slice(2)}.jpg`;const {error}=await sb.storage.from("product-images").upload(path,blob,{contentType:"image/jpeg",upsert:true});if(error)throw error;const {data}=sb.storage.from("product-images").getPublicUrl(path);pend=data.publicUrl;prev();$("aerr").textContent="";}catch(e){$("aerr").textContent="ছবি আপলোড হয়নি: "+e.message;}$("ai").value="";
+};
+$("asave").onclick=async()=>{
+  const n=$("an").value.trim(),c=$("ac").value.trim(),p=parseInt(en($("ap").value),10);
+  if(!n||!c||!(p>0)){$("aerr").textContent="নাম, ধরন ও সঠিক দাম দিন।";return;}
+  if(!sb||!adminUser){$("aerr").textContent="অ্যাডমিন লগইন/ডেটাবেস সেটআপ সম্পূর্ণ হয়নি।";return;}
+  const old=P.find(x=>x.id===editing),it={name:n,category:c,unit:$("au").value,price:p,description:$("ad2").value.trim(),color:old?old.k:KS[P.length%KS.length],image_url:pend,out_of_stock:!$("as").checked};
+  $("aerr").textContent="সংরক্ষণ হচ্ছে...";
+  const result=old?await sb.from("products").update(it).eq("id",old.id):await sb.from("products").insert(it);
+  if(result.error){$("aerr").textContent="সংরক্ষণ হয়নি: "+result.error.message;return;}
+  resetForm();await refreshProducts();aList();$("aerr").textContent="পণ্য অনলাইনে সংরক্ষিত হয়েছে—ক্রেতারা দেখতে পাবেন।";
+};
+$("apub").textContent="অনলাইন পণ্য তালিকা রিফ্রেশ করুন";
+$("apub").onclick=async()=>{await refreshProducts();aList();$("aerr").textContent="সার্ভারের পণ্য তালিকা আপডেট হয়েছে।";};
+function openAdm(){if(!adminUser){loginAdmin();return;}close_();closeMenu();aList();$("ov").classList.add("on");$("adm").classList.add("on");$("adm").setAttribute("aria-hidden","false")}
+function closeAdm(){$("adm").classList.remove("on");$("adm").setAttribute("aria-hidden","true");if(!$("sheet").classList.contains("on"))$("ov").classList.remove("on")}
+$("madm").onclick=loginAdmin;$("ax").onclick=closeAdm;
+$("ov").addEventListener("click",()=>{closeSheet();closeAdm()});
+document.addEventListener("keydown",e=>{if(e.key==="Escape"){closeSheet();closeAdm();closeMenu();close_()}});
+
+
+const heroSlides=[...document.querySelectorAll(".hero-slide")];
+const heroDots=[...document.querySelectorAll(".hero-dot")];
+let heroIndex=0,heroTimer;
+function showHeroSlide(index){heroIndex=(index+heroSlides.length)%heroSlides.length;heroSlides.forEach((slide,i)=>{const active=i===heroIndex;slide.classList.toggle("active",active);slide.setAttribute("aria-hidden",String(!active));});heroDots.forEach((dot,i)=>dot.classList.toggle("active",i===heroIndex));}
+function startHeroRotation(){clearInterval(heroTimer);if(!window.matchMedia("(prefers-reduced-motion: reduce)").matches){heroTimer=setInterval(()=>showHeroSlide(heroIndex+1),5200);}}
+heroDots.forEach((dot,i)=>dot.addEventListener("click",()=>{showHeroSlide(i);startHeroRotation();}));
+startHeroRotation();
+
+filters();grid();render();if(sb)refreshProducts();
+document.querySelectorAll("[data-jump]").forEach(b=>b.addEventListener("click",()=>{const wanted=b.dataset.jump;const found=cats().find(c=>c===wanted)||(wanted==="নাস্তা"?cats().find(c=>c.includes("নাস্তা")):null);if(found){cat=found;filters();grid();}$("menu").scrollIntoView({behavior:"smooth"});}));
