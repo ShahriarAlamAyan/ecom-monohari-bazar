@@ -21,7 +21,7 @@
 </head>
 <body>
 <header><div class="wrap">
-  <a class="logo" href="#top"><span class="em">🛍️ </span>মনোহারি বাজার</a>
+  <a class="logo" href="#top"><span class="em">🍆</span>মনোহারি বাজার</a>
   <nav><button class="ib" id="sbtn">খুঁজুন</button><a class="ib wa-top" href="https://wa.me/8801969517099?text=আসসালামু আলাইকুম, আমি কিছু জানতে চাই।" target="_blank" rel="noopener" aria-label="হোয়াটসঅ্যাপে মেসেজ করুন"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm5.2 14.1c-.2.6-1.300 1.200-1.800 1.200-.5.100-1 .2-3.300-.7-2.800-1.100-4.600-4-4.700-4.200-.1-.2-1.100-1.500-1.100-2.800s.7-2 1-2.300c.2-.3.500-.3.700-.3h.5c.2 0 .4 0 .6.500l.8 1.900c.1.200.1.400 0 .5l-.4.600c-.1.200-.3.300-.1.600.2.300.8 1.300 1.700 2.100 1.200 1 2.100 1.300 2.400 1.500.3.100.5.100.6-.1l.9-1.100c.2-.3.400-.2.600-.1l1.800.9c.2.100.4.200.4.300.1.200.1.800-.1 1.400z"/></svg><span>হোয়াটসঅ্যাপ</span></a><button class="cartbtn" id="open">কার্ট (<span id="cnt">0</span>)</button><button class="ib" id="mbtn" aria-expanded="false" aria-controls="mm">☰ <span class="lbl">আরও</span></button></nav>
 </div>
 <div class="mm" id="mm" hidden><button class="only-mobile" id="msearch">খুঁজুন</button><a href="#menu">সব পণ্য</a><a href="#contact">যোগাযোগ ও ডেলিভারি</a><button id="mos">অর্ডার শিট</button><button id="madm">এডমিন লগইন</button></div>
@@ -88,8 +88,8 @@
 <div class="ov" id="ov"></div>
 
 <div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-label="অর্ডার শিট" aria-hidden="true">
-  <div class="dh" style="padding:0 0 12px;border:0"><h2>অর্ডার শিট</h2><button class="x" id="sx" aria-label="অর্ডার শিট বন্ধ করুন">×</button></div>
-  <div class="f">
+  <div class="dh" style="padding:0 0 12px;border:0"><h2 id="shtitle">অর্ডার শিট</h2><button class="x" id="sx" aria-label="অর্ডার শিট বন্ধ করুন">×</button></div>
+  <div class="f" id="checkoutBody">
     <div class="sum" id="sum"></div><div class="delivery-progress" id="deliveryProgress" aria-live="polite"></div>
     <label>আপনার নাম<input id="nm" autocomplete="name"></label>
     <label>মোবাইল নম্বর<input id="ph" inputmode="tel" autocomplete="tel" placeholder="০১৭XXXXXXXX"></label>
@@ -99,10 +99,24 @@
     <div class="err" id="err" role="alert"></div>
     <button class="order" id="order">অর্ডার নিশ্চিত করুন</button>
   </div>
+  <div class="f done" id="orderDone" hidden>
+    <div class="doneicon" aria-hidden="true">✓</div>
+    <h3>অর্ডার নিশ্চিত হয়েছে!</h3>
+    <p class="donekicker">Order Confirmed</p>
+    <p class="donep">ধন্যবাদ! আমরা আপনার অর্ডার পেয়েছি। আমাদের প্রতিনিধি শীঘ্রই ফোনে যোগাযোগ করে অর্ডারটি নিশ্চিত করবেন।</p>
+    <div class="sum" id="doneSummary"></div>
+    <p class="donep" style="font-size:14px">এই অর্ডার নম্বরটি সংরক্ষণ করে রাখুন। যোগাযোগের সময় এটি বললে দ্রুত সহায়তা পাবেন।</p>
+    <button class="order" id="doneClose" type="button">কেনাকাটা চালিয়ে যান</button>
+  </div>
 </div>
 
 <div class="sheet adm" id="adm" role="dialog" aria-modal="true" aria-label="এডমিন প্যানেল" aria-hidden="true">
   <div class="dh" style="padding:0 0 12px;border:0"><h2>এডমিন প্যানেল</h2><button class="x" id="ax" aria-label="এডমিন প্যানেল বন্ধ করুন">×</button></div>
+  <div class="tabs" role="tablist" aria-label="এডমিন বিভাগ">
+    <button class="tab" id="tabProducts" type="button" role="tab" aria-selected="true">পণ্য</button>
+    <button class="tab" id="tabOrders" type="button" role="tab" aria-selected="false">অর্ডারসমূহ</button>
+  </div>
+  <div id="admProducts">
   <p style="color:var(--muted);margin:0 0 12px">পণ্য যোগ, ছবি আপলোড, দাম ও স্টক পরিবর্তন করুন। সংরক্ষণ হলেই অনলাইনে সবার জন্য আপডেট হবে।</p>
   <div class="sum"><strong>অ্যাডমিন:</strong> আপনার Supabase সংযোগ সেট করা আছে। পণ্য যোগ, ছবি আপলোড, সম্পাদনা ও মুছে ফেলার কাজ এখান থেকেই করুন।</div>
   <div class="f">
@@ -121,6 +135,15 @@
     <h3>বর্তমান তালিকা</h3>
     <div id="alist"></div>
     <button class="order" id="apub">সংরক্ষণ ও প্রকাশ করুন</button>
+  </div>
+  </div>
+  <div id="admOrders" hidden>
+    <div class="otools">
+      <button class="ib" id="orefresh" type="button">রিফ্রেশ করুন</button>
+      <button class="ib" id="ocsv" type="button">Export CSV</button>
+    </div>
+    <div class="err" id="oerr" role="alert"></div>
+    <div id="olist"></div>
   </div>
 </div>
 

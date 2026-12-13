@@ -4,6 +4,7 @@ box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:en
 :root[data-theme="dark"]{--bg:#0e1a1b;--surface:#162628;--ink:#e8f2f0;--muted:#9bb3b1;--brand:#5fc2c7;--brand-ink:#08262a;--price:#6fd49b;--line:#2a4144;--err:#ff8a7a}
 html{scroll-padding-top:env(safe-area-inset-top,0px);scroll-behavior:smooth}
 *{box-sizing:border-box}
+[hidden]{display:none!important}
 body{margin:0;background:var(--bg);color:var(--ink);font-family:"Hind Siliguri",system-ui,sans-serif;font-size:17px;line-height:1.6}
 h1,h2,h3{margin:0;line-height:1.25;font-weight:700}
 :focus-visible{outline:3px solid var(--gold);outline-offset:2px}
@@ -200,3 +201,38 @@ section{padding:34px 0}.grid{gap:16px}.item{border:1px solid #e9e9e9;border-radi
 @media(max-width:760px){.wa-top span{display:none}.wa-top{padding:7px 9px}}
 @media(max-width:600px){#sbtn{display:none}.mm .only-mobile{display:block}.logo{font-size:17px;padding:4px 10px}nav{gap:6px}#mbtn .lbl{display:none}.qty button{width:32px;height:32px}footer{padding-bottom:88px}}
 @media(max-width:380px){nav{gap:4px}.logo{font-size:15px;padding:4px 8px}.logo .em{display:none}#open{font-size:13px;padding:7px 8px}}
+
+/* Order submitted state */
+.order:disabled{opacity:.75;cursor:progress}
+.f.done{text-align:center;padding-top:2px}
+.doneicon{width:66px;height:66px;border-radius:50%;background:#16803c;color:#fff;display:flex;align-items:center;justify-content:center;font-size:34px;line-height:1;margin:4px auto 14px;box-shadow:0 6px 18px rgba(22,128,60,.28)}
+.f.done h3{font-size:22px;color:#111;margin:0 0 2px}
+.donekicker{margin:0 0 10px;font-size:13px;font-weight:700;letter-spacing:1.2px;text-transform:uppercase;color:#16803c}
+.donep{margin:0 0 10px;font-size:15px;color:#555}
+#doneSummary{text-align:left;margin:4px 0 10px}
+#doneSummary div{padding:3px 0}
+#doneSummary .code{font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font-weight:700;letter-spacing:.5px;background:#f1f7f3;color:#0f6b39;border-radius:6px;padding:2px 8px}
+
+/* Admin tabs */
+.tabs{display:flex;gap:6px;border-bottom:1px solid #e5e5e5;margin:2px 0 14px}
+.tab{flex:1;background:none;border:0;border-bottom:3px solid transparent;padding:10px 6px;font:inherit;font-weight:600;color:#777;cursor:pointer}
+.tab:hover{color:#111}
+.tab[aria-selected="true"]{color:#111;border-bottom-color:#111}
+
+/* Admin orders list */
+.otools{display:flex;gap:8px;margin-bottom:10px}
+.otools .ib{flex:1}
+.ocard{border:1px solid #e5e5e5;border-radius:12px;padding:12px 14px;margin-bottom:10px;background:#fff}
+.ohead{display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap;margin-bottom:6px}
+.ocard .code{font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font-weight:700;letter-spacing:.5px;font-size:15px}
+.ocard .meta{font-size:14px;color:#444;line-height:1.6}
+.ocard .oitems{border-top:1px dashed #e0e0e0;margin-top:8px;padding-top:8px;font-size:14px}
+.ocard .oitems div{display:flex;justify-content:space-between;gap:10px}
+.ostatus{display:flex;align-items:center;gap:8px;margin-top:10px;flex-wrap:wrap}
+.ostatus label{font-size:14px;font-weight:600}
+.ostatus select{width:auto;padding:6px 10px;border-radius:8px;border:1px solid #ccc;background:#fff;font:inherit;font-size:14px;color:#111}
+.ostatus .ays{font-size:13px;color:#16803c;font-weight:600}
+.err.ok{color:#16803c}
+
+/* Admin panel always uses the light storefront palette (also in dark-mode browsers) */
+#adm{background:#fff!important;color:#111!important;color-scheme:light;--bg:#fff;--surface:#fff;--ink:#111;--muted:#626262;--brand:#111;--line:#e8e8e8;--err:#c62828}

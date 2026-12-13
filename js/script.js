@@ -1,4 +1,5 @@
 const SHOP_WHATSAPP="8801969517099"; // দোকানের হোয়াটসঅ্যাপ নম্বর (৮৮০ সহ)
+const ORDER_BACKUP_SHEET_URL="https://script.google.com/macros/s/AKfycbyu9A_DxA7Edys47SseJBH8Av9NB07lKL0OYrlAqwJEz7Kb1gdb-Rkjd54MlezdP6Bm8w/exec";
 const BASE_DELIVERY=50,DISCOUNT_DELIVERY=30,FREE_DELIVERY_AT=1500,DISCOUNT_AT=1000;
 let P=[
  {id:1,n:"মিনিকেট চাল",c:"মুদি",u:"কেজি",p:78,d:"পরিষ্কার, ঝরঝরে রান্নার চাল।",k:"#0e5a5f"},
@@ -132,11 +133,13 @@ function updateDeliveryProgress(){
 function sum(){const ids=Object.keys(cart),s=sub(),f=deliveryFee(),total=s+f;
   $("sum").innerHTML=ids.length?ids.map(id=>{const x=P.find(p=>p.id==id);return `<div><span>${esc(x.n)} × ${bn(cart[id])} ${esc(x.u)}</span><span>${bn(x.p*cart[id])} টাকা</span></div>`}).join("")+`<div><span>পণ্যের মোট</span><span>${bn(s)} টাকা</span></div><div><span>ডেলিভারি চার্জ</span><span>${f===0?"বিনামূল্যে":bn(f)+" টাকা"}</span></div><div><span>ডেলিভারি সাশ্রয়</span><span>${bn(BASE_DELIVERY-f)} টাকা</span></div><div style="font-weight:700"><span>সর্বমোট</span><span>${bn(total)} টাকা</span></div>`:"কার্ট খালি। আগে পণ্য যোগ করুন।";
   updateDeliveryProgress();}
-function openSheet(){close_();closeMenu();sum();
+function openSheet(){close_();closeMenu();resetSheetView();sum();
   $("ov").classList.add("on");$("sheet").classList.add("on");$("sheet").setAttribute("aria-hidden","false")}
 function closeSheet(){$("sheet").classList.remove("on");$("sheet").setAttribute("aria-hidden","true");if(!$("adm").classList.contains("on"))$("ov").classList.remove("on")}
 $("sheetbtn").onclick=openSheet;$("mos").onclick=openSheet;$("sx").onclick=closeSheet;
-$("order").onclick=()=>{
+let submitting=false;
+$("order").onclick=async()=>{
+  if(submitting)return;
   const ids=Object.keys(cart);
   if(!ids.length){$("err").textContent="আগে কার্টে পণ্য যোগ করুন।";return}
   const nm=$("nm").value.trim(),ph=$("ph").value.trim(),ad=$("ad").value.trim();
@@ -147,20 +150,58 @@ $("order").onclick=()=>{
   const isWallet=pay==="বিকাশ"||pay==="নগদ",trxid=$("trxid").value.trim(),paidBefore=$("paidBefore").checked;
   if(isWallet&&(!paidBefore||!trxid)){$("err").textContent="ক্যাশব্যাক পেতে অর্ডার নিশ্চিত করার আগে পেমেন্ট করুন, TrxID দিন এবং নিশ্চিতকরণ বক্সে টিক দিন।";return;}
   const cashback=isWallet&&paidBefore?Math.round(s*0.02):0;
-  const now=new Date();
-  const orderStamp=now.toLocaleString("bn-BD",{timeZone:"Asia/Dhaka",dateStyle:"medium",timeStyle:"short"});
-  const bdHour=Number(new Intl.DateTimeFormat("en-US",{timeZone:"Asia/Dhaka",hour:"2-digit",hourCycle:"h23"}).format(now));
-  const afterNine=bdHour>=21;
-  const afterNineNotice="আমাদের অনলাইন শপ রাত ৯টার পর বন্ধ হয়ে যায়। তাই আপনার অর্ডারটি আমরা আগামীকাল সকাল ৮টা থেকে ৯টার মধ্যে পৌঁছে দেব, ইনশাআল্লাহ। এই ডেলিভারি সময়ে আপনার সম্মতি থাকলে OK চাপ দিয়ে অর্ডার কনফার্ম করুন।";
-  if(afterNine && !window.confirm(afterNineNotice)){
+  const bdHour=Number(new Intl.DateTimeFormat("en-US",{timeZone:"Asia/Dhaka",hour:"2-digit",hourCycle:"h23"}).format(new Date()));
+  if(bdHour>=21&&!window.confirm("আমাদের অনলাইন শপ রাত ৯টার পর বন্ধ হয়ে যায়। তাই আপনার অর্ডারটি আমরা আগামীকাল সকাল ৮টা থেকে ৯টার মধ্যে পৌঁছে দেব, ইনশাআল্লাহ। এই ডেলিভারি সময়ে আপনার সম্মতি থাকলে OK চাপ দিয়ে অর্ডার কনফার্ম করুন।")){
     $("err").textContent="আপনি ডেলিভারির সময়ে সম্মতি দেননি। অর্ডারটি পাঠানো হয়নি।";
     return;
   }
-  const deliveryPromise=afterNine?"রাত ৯টার পর অর্ডার: গ্রাহক আগামীকাল সকাল ৮টা থেকে ৯টার মধ্যে ডেলিভারিতে সম্মতি দিয়েছেন।":"আপনার অর্ডারটি ৬ থেকে ৭ ঘণ্টার মধ্যে আপনার ঠিকানায় পৌঁছে যাবে।";
-  const L=ids.map(id=>{const x=P.find(p=>p.id==id),k=cart[id];return `• ${x.n} × ${bn(k)} ${x.u} = ${bn(x.p*k)} টাকা`});
-  const m=`নতুন অর্ডার\nঅর্ডার গ্রহণের সময়: ${orderStamp}\n${L.join("\n")}\nপণ্যের মোট: ${bn(s)} টাকা\nডেলিভারি চার্জ: ${f?bn(f)+" টাকা":"বিনামূল্যে"}\nডেলিভারি সাশ্রয়: ${bn(BASE_DELIVERY-f)} টাকা\nসর্বমোট: ${bn(total)} টাকা\n${cashback?`অগ্রিম পেমেন্ট ক্যাশব্যাক: ${bn(cashback)} টাকা\nTrxID: ${trxid}`:"ক্যাশব্যাক: প্রযোজ্য নয়"}\n\nনাম: ${nm}\nফোন: ${ph}\nঠিকানা: ${ad}\nপেমেন্ট: ${pay}\n\n${deliveryPromise}${nt?"\nনির্দেশনা: "+nt:""}`;
-  window.open("https://wa.me/"+SHOP_WHATSAPP+"?text="+encodeURIComponent(m),"_blank");
+  /* অর্ডার তৈরি */
+  const items=ids.map(id=>{const x=P.find(p=>p.id==id);return {id:x.id,name:x.n,qty:cart[id],price:x.p,unit:x.u}});
+  const itemsSummaryText=items.map(i=>`${i.name} × ${i.qty} ${i.unit} = ${i.price*i.qty} টাকা`).join("; ");
+  const order_code="MB-"+Math.floor(1000+Math.random()*9000);
+  const btn=$("order");
+  submitting=true;btn.disabled=true;btn.textContent="অর্ডার পাঠানো হচ্ছে...";
+  const fail=msg=>{submitting=false;btn.disabled=false;btn.textContent="অর্ডার নিশ্চিত করুন";$("err").textContent=msg};
+  if(!sb){fail("অর্ডার সার্ভারে পাঠানো যাচ্ছে না। একটু পরে আবার চেষ্টা করুন অথবা দোকানে ফোন করুন।");return;}
+  const {error}=await sb.from("orders").insert([{
+    order_code,customer_name:nm,phone:ph,address:ad,items,
+    subtotal:s,delivery_fee:f,cashback,total,payment_method:pay,trx_id:trxid,delivery_note:nt,status:"Pending"
+  }]);
+  if(error){
+    console.error("order insert failed:",error);
+    fail("অর্ডার পাঠানো যায়নি। ইন্টারনেট সংযোগ দেখে আবার চেষ্টা করুন।");
+    return;
+  }
+  /* Google Sheet ব্যাকআপ—ব্যর্থ হলেও গ্রাহক আটকাবেন না */
+  fetch(ORDER_BACKUP_SHEET_URL,{
+    method:"POST",keepalive:true,
+    headers:{"Content-Type":"text/plain;charset=utf-8"},
+    body:JSON.stringify({orderId:order_code,name:nm,phone:ph,address:ad,items:itemsSummaryText,subtotal:s,delivery:f,total,payment:pay,trxId:trxid,note:nt})
+  }).catch(()=>{});
+  /* সফল: কার্ট ও ফর্ম খালি করে কনফার্মেশন দেখান */
+  cart={};render();
+  $("nm").value="";$("ph").value="";$("ad").value="";$("nt").value="";$("trxid").value="";
+  $("paidBefore").checked=false;$("advancePaymentFields").hidden=true;
+  document.querySelector('input[name="pay"]').checked=true;
+  close_();
+  showOrderDone({code:order_code,phone:ph,total});
+  submitting=false;btn.disabled=false;btn.textContent="অর্ডার নিশ্চিত করুন";
+  announce("অর্ডার নিশ্চিত হয়েছে। অর্ডার নম্বর "+order_code);
 };
+/* অর্ডার নিশ্চিত হওয়ার পর দেখানো স্ক্রিন */
+function showOrderDone(o){
+  $("doneSummary").innerHTML=`<div><span>অর্ডার নম্বর</span><span class="code">${esc(o.code)}</span></div>
+    <div><span>মোবাইল নম্বর</span><span>${esc(o.phone)}</span></div>
+    <div style="font-weight:700"><span>মোট পরিশোধযোগ্য</span><span>${bn(o.total)} টাকা</span></div>`;
+  $("checkoutBody").hidden=true;$("orderDone").hidden=false;
+  $("shtitle").textContent="অর্ডার নিশ্চিত";
+  $("sheet").scrollTop=0;
+}
+function resetSheetView(){
+  if(!$("orderDone")||$("orderDone").hidden)return;
+  $("orderDone").hidden=true;$("checkoutBody").hidden=false;$("shtitle").textContent="অর্ডার শিট";
+}
+$("doneClose").onclick=()=>{resetSheetView();closeSheet()};
 
 /* নিরাপদ অনলাইন অ্যাডমিন: Supabase Auth + Database + Storage */
 const SUPABASE_URL="https://gprovtkwemjpdoutcdng.supabase.co";
@@ -216,7 +257,99 @@ $("asave").onclick=async()=>{
 };
 $("apub").textContent="অনলাইন পণ্য তালিকা রিফ্রেশ করুন";
 $("apub").onclick=async()=>{await refreshProducts();aList();$("aerr").textContent="সার্ভারের পণ্য তালিকা আপডেট হয়েছে।";};
-function openAdm(){if(!adminUser){loginAdmin();return;}close_();closeMenu();aList();$("ov").classList.add("on");$("adm").classList.add("on");$("adm").setAttribute("aria-hidden","false")}
+
+/* ── অর্ডার ব্যবস্থাপনা (এডমিন → অর্ডারসমূহ) ── */
+const ORDER_STATUSES=["Pending","Confirmed","Delivered","Cancelled"];
+const STATUS_BN={Pending:"অপেক্ষমাণ",Confirmed:"নিশ্চিত",Delivered:"ডেলিভারি হয়েছে",Cancelled:"বাতিল"};
+let orders=[],ordersLoading=false;
+function oMsg(t,ok){const e=$("oerr");e.textContent=t;e.className=ok?"err ok":"err"}
+function orderItems(o){
+  let v=o.items;
+  if(typeof v==="string"){try{v=JSON.parse(v)}catch(e){v=[]}}
+  return Array.isArray(v)?v:[];
+}
+function orderWhen(o){
+  if(!o.created_at)return "";
+  try{return new Date(o.created_at).toLocaleString("bn-BD",{timeZone:"Asia/Dhaka",dateStyle:"medium",timeStyle:"short"})}catch(e){return String(o.created_at)}
+}
+async function loadOrders(){
+  if(!sb||!adminUser){oMsg("আগে অ্যাডমিন লগইন করুন।",false);return}
+  if(ordersLoading)return;
+  ordersLoading=true;oMsg("অর্ডার লোড হচ্ছে...",true);
+  try{
+    const {data,error}=await sb.from("orders").select("*").order("created_at",{ascending:false});
+    if(error)throw error;
+    orders=data||[];oMsg("",true);
+  }catch(e){
+    console.error("orders load failed:",e);
+    oMsg("অর্ডার লোড হয়নি: "+(e.message||e),false);
+  }finally{ordersLoading=false;oList()}
+}
+function oList(){
+  $("olist").innerHTML=orders.length?orders.map(o=>{
+    const its=orderItems(o);
+    const rows=its.map(i=>`<div><span>${esc(i.name)} × ${bn(i.qty)} ${esc(i.unit||"")}</span><span>${bn(Number(i.price)*Number(i.qty))} টাকা</span></div>`).join("");
+    return `<article class="ocard">
+      <div class="ohead"><span class="code">${esc(o.order_code||"—")}</span><span class="meta">${esc(orderWhen(o))}</span></div>
+      <div class="meta"><strong>${esc(o.customer_name||"")}</strong> • <a href="tel:${esc(o.phone||"")}" style="color:inherit">${esc(o.phone||"")}</a><br>${esc(o.address||"")}</div>
+      ${rows?`<div class="oitems">${rows}</div>`:""}
+      <div class="oitems">
+        <div><span>পণ্যের মোট</span><span>${bn(Number(o.subtotal)||0)} টাকা</span></div>
+        <div><span>ডেলিভারি চার্জ</span><span>${Number(o.delivery_fee)?"৳ "+bn(Number(o.delivery_fee)):"বিনামূল্যে"}</span></div>
+        ${Number(o.cashback)?`<div><span>ক্যাশব্যাক</span><span>${bn(Number(o.cashback))} টাকা</span></div>`:""}
+        <div style="font-weight:700"><span>সর্বমোট</span><span>${bn(Number(o.total)||0)} টাকা</span></div>
+      </div>
+      <div class="meta" style="margin-top:8px">পেমেন্ট: ${esc(o.payment_method||"")}${o.trx_id?" • TrxID: "+esc(o.trx_id):""}${o.delivery_note?"<br>নির্দেশনা: "+esc(o.delivery_note):""}</div>
+      <div class="ostatus"><label>স্ট্যাটাস</label>
+        <select data-o="${esc(o.id)}">${ORDER_STATUSES.map(s=>`<option value="${s}"${(o.status||"Pending")===s?" selected":""}>${s} (${STATUS_BN[s]})</option>`).join("")}</select>
+        <span class="ays"></span>
+      </div>
+    </article>`;
+  }).join(""):'<p class="empty">এখনো কোনো অর্ডার নেই।</p>';
+}
+$("olist").addEventListener("change",async e=>{
+  const sel=e.target.closest("select[data-o]");
+  if(!sel)return;
+  const id=sel.dataset.o,status=sel.value,tag=sel.parentNode.querySelector(".ays");
+  sel.disabled=true;if(tag)tag.textContent="সংরক্ষণ হচ্ছে...";
+  const {error}=await sb.from("orders").update({status}).eq("id",id);
+  sel.disabled=false;
+  if(error){if(tag)tag.textContent="সংরক্ষণ হয়নি";console.error("status update failed:",error);return}
+  const o=orders.find(x=>String(x.id)===String(id));
+  if(o)o.status=status;
+  if(tag){tag.textContent="✓ সংরক্ষিত";setTimeout(()=>{if(tag)tag.textContent=""},1800)}
+});
+function csvCell(v){const s=v==null?"":String(v);return '"'+s.replace(/"/g,'""')+'"'}
+function exportOrdersCsv(){
+  if(!orders.length){oMsg("এক্সপোর্ট করার মতো অর্ডার নেই।",false);return}
+  const head=["Order Code","Created At","Customer","Phone","Address","Items","Subtotal","Delivery Fee","Cashback","Total","Payment","TrxID","Note","Status"];
+  const rows=[head.map(csvCell).join(",")];
+  orders.forEach(o=>{
+    const its=orderItems(o).map(i=>`${i.name} x ${i.qty} ${i.unit||""}`).join(" | ");
+    let when="";
+    try{when=o.created_at?new Date(o.created_at).toLocaleString("en-GB",{timeZone:"Asia/Dhaka"}):""}catch(e){when=o.created_at||""}
+    rows.push([o.order_code,when,o.customer_name,o.phone,o.address,its,o.subtotal,o.delivery_fee,o.cashback,o.total,o.payment_method,o.trx_id,o.delivery_note,o.status].map(csvCell).join(","));
+  });
+  const blob=new Blob(["\ufeff"+rows.join("\r\n")],{type:"text/csv;charset=utf-8"});
+  const a=document.createElement("a");
+  a.href=URL.createObjectURL(blob);
+  a.download="monohari-orders-"+new Date().toISOString().slice(0,10)+".csv";
+  document.body.appendChild(a);a.click();a.remove();
+  setTimeout(()=>URL.revokeObjectURL(a.href),3000);
+  oMsg(bn(orders.length)+"টি অর্ডার CSV ফাইলে এক্সপোর্ট হয়েছে।",true);
+}
+function admTab(which){
+  const prod=which!=="orders";
+  $("tabProducts").setAttribute("aria-selected",String(prod));
+  $("tabOrders").setAttribute("aria-selected",String(!prod));
+  $("admProducts").hidden=!prod;$("admOrders").hidden=prod;
+  if(!prod)loadOrders();
+}
+$("tabProducts").onclick=()=>admTab("products");
+$("tabOrders").onclick=()=>admTab("orders");
+$("orefresh").onclick=()=>loadOrders();
+$("ocsv").onclick=exportOrdersCsv;
+function openAdm(){if(!adminUser){loginAdmin();return;}close_();closeMenu();aList();if(!$("admOrders").hidden)loadOrders();$("ov").classList.add("on");$("adm").classList.add("on");$("adm").setAttribute("aria-hidden","false")}
 function closeAdm(){$("adm").classList.remove("on");$("adm").setAttribute("aria-hidden","true");if(!$("sheet").classList.contains("on"))$("ov").classList.remove("on")}
 $("madm").onclick=loginAdmin;$("ax").onclick=closeAdm;
 $("ov").addEventListener("click",()=>{closeSheet();closeAdm()});
