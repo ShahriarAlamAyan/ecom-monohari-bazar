@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>মনোহারি বাজার | নিত্যপ্রয়োজনীয় সবকিছু</title>
-<meta name="claude:search" content="মনোহারি দোকানের ওয়েবসাইট। চাল, ডাল, তেল, সাবান, শ্যাম্পু, খাতা, কলম, ঘরের জিনিস, নাস্তা ও শিশুদের পণ্য দেখা, নাম দিয়ে খোঁজা, কার্টে যোগ করা এবং অর্ডার শিট পূরণ করে হোয়াটসঅ্যাপে অর্ডার পাঠানো যায়। মালিক এডমিন প্যানেলে পণ্য যোগ, মুছা, স্টক শেষ চিহ্নিত করা ও ছবি আপলোড করতে পারেন। সবুজাভ নীল ও হলুদ রঙের পরিচ্ছন্ন নকশা।">
+<meta name="claude:search" content="মনোহারি দোকানের ওয়েবসাইট। চাল, ডাল, তেল, সাবান, শ্যাম্পু, খাতা, কলম, ঘরের জিনিস, নাস্তা ও শিশুদের পণ্য দেখা, নাম দিয়ে খোঁজা, কার্টে যোগ করা এবং সাইটের অর্ডার শিট পূরণ করে ক্যাশ অন ডেলিভারি অথবা বিকাশ/নগদে অর্ডার করা যায়। মালিক এডমিন প্যানেলে পণ্য যোগ, মুছা, স্টক শেষ চিহ্নিত করা ও ছবি আপলোড করতে পারেন। সবুজাভ নীল ও হলুদ রঙের পরিচ্ছন্ন নকশা।">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&family=Caveat:wght@600;700&display=swap" rel="stylesheet">
@@ -21,41 +21,45 @@
 </head>
 <body>
 <header><div class="wrap">
-  <a class="logo" href="#top"><span class="em">🍆</span>মনোহারি বাজার</a>
+  <a class="logo" href="#top"><span class="em">🛒</span>মনোহারি বাজার</a>
   <nav><button class="ib" id="sbtn">খুঁজুন</button><a class="ib wa-top" href="https://wa.me/8801969517099?text=আসসালামু আলাইকুম, আমি কিছু জানতে চাই।" target="_blank" rel="noopener" aria-label="হোয়াটসঅ্যাপে মেসেজ করুন"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm5.2 14.1c-.2.6-1.300 1.200-1.800 1.200-.5.100-1 .2-3.300-.7-2.800-1.100-4.600-4-4.700-4.200-.1-.2-1.100-1.500-1.100-2.800s.7-2 1-2.300c.2-.3.500-.3.700-.3h.5c.2 0 .4 0 .6.500l.8 1.900c.1.200.1.400 0 .5l-.4.600c-.1.200-.3.300-.1.600.2.300.8 1.300 1.700 2.100 1.200 1 2.100 1.300 2.400 1.500.3.100.5.100.6-.1l.9-1.100c.2-.3.400-.2.600-.1l1.800.9c.2.100.4.200.4.300.1.200.1.800-.1 1.400z"/></svg><span>হোয়াটসঅ্যাপ</span></a><button class="cartbtn" id="open">কার্ট (<span id="cnt">0</span>)</button><button class="ib" id="mbtn" aria-expanded="false" aria-controls="mm">☰ <span class="lbl">আরও</span></button></nav>
 </div>
+<div class="status-bar" id="statusBar" role="status" aria-live="polite"><span class="status-dot"></span><span id="statusText"></span></div>
 <div class="mm" id="mm" hidden><button class="only-mobile" id="msearch">খুঁজুন</button><a href="#menu">সব পণ্য</a><a href="#contact">যোগাযোগ ও ডেলিভারি</a><button id="mos">অর্ডার শিট</button><button id="madm">এডমিন লগইন</button></div>
 </header>
 
 <main id="top">
 <div class="hero"><div class="wrap">
-  <div class="hero-slider" id="heroSlider" aria-label="মনোহারি বাজারের বিশেষ অফার">
-    <article class="hero-slide active" data-scene="vegetables" aria-hidden="false">
-      <div class="hero-copy"><span class="hero-kicker">মনোহারি বাজার • আপনার পাশের দোকান</span><h1>তাজা বাজার, প্রতিদিনের সেরা পছন্দ</h1><p>সবজি, মুদি ও নিত্যপ্রয়োজনীয় জিনিস—সহজেই বেছে নিন, ঘরে অর্ডার করুন।</p><a class="cta" href="#menu">এখনই কেনাকাটা শুরু করুন</a></div>
-      <div class="hero-art" aria-hidden="true"><span>🥬</span><span>🍅</span><span>🥕</span></div>
-    </article>
-    <article class="hero-slide" data-scene="fruits" aria-hidden="true">
-      <div class="hero-copy"><span class="hero-kicker">FRESH PICKS • DAILY MARKET</span><h1 class="english">Fresh Choices, Everyday Value!</h1><p>Fresh market favourites and everyday essentials, all in one friendly shop.</p><a class="cta" href="#menu">Shop Now</a></div>
-      <div class="hero-art" aria-hidden="true"><span>🍎</span><span>🍌</span><span>🍊</span></div>
-    </article>
-    <article class="hero-slide" data-scene="grocery" aria-hidden="true">
-      <div class="hero-copy"><span class="hero-kicker">এক দোকানে সব প্রয়োজন</span><h1>ঘরের বাজার হোক আরও সহজ</h1><p>চাল, ডাল, তেল, সাবান থেকে শুরু করে প্রতিদিনের দরকারি সব পণ্য।</p><a class="cta" href="#menu">পণ্য দেখুন</a></div>
-      <div class="hero-art" aria-hidden="true"><span>🛒</span><span>🛍️</span><span>🥫</span></div>
-    </article>
-    <article class="hero-slide" data-scene="daily" aria-hidden="true">
-      <div class="hero-copy"><span class="hero-kicker">SMART SHOPPING • EASY ORDER</span><h1 class="english">Everything You Need, All in One Place</h1><p>Groceries, snacks, home care and stationery. Choose your items and order with ease.</p><a class="cta" href="#menu">Explore Products</a></div>
-      <div class="hero-art" aria-hidden="true"><span>🧴</span><span>🍪</span><span>📚</span></div>
-    </article>
-    <div class="hero-dots" id="heroDots" aria-label="ব্যানার স্লাইড নির্বাচন">
-      <button class="hero-dot active" type="button" aria-label="ব্যানার ১"></button><button class="hero-dot" type="button" aria-label="ব্যানার ২"></button><button class="hero-dot" type="button" aria-label="ব্যানার ৩"></button><button class="hero-dot" type="button" aria-label="ব্যানার ৪"></button>
+  <div class="hero-content">
+    <span class="hero-kicker">মনোহারি বাজার • আপনার পাশের দোকান</span>
+    <h1>আপনার প্রয়োজনের সবকিছু, এক জায়গায়</h1>
+    <p>চাল, ডাল, তেল, সাবান — খুঁজুন, কার্টে যোগ করুন, ঘরে বসে অর্ডার করুন।</p>
+    <form class="hero-search" id="heroSearchForm" role="search">
+      <input id="heroSearch" type="search" placeholder="কী খুঁজছেন? যেমন: চাল, সাবান, খাতা" aria-label="পণ্য খুঁজুন" autocomplete="off">
+      <button type="submit">খুঁজুন</button>
+    </form>
+    <div class="hero-chips" aria-label="জনপ্রিয় খোঁজ">
+      <button class="hero-chip" type="button" data-q="চাল">চাল</button>
+      <button class="hero-chip" type="button" data-q="ডাল">ডাল</button>
+      <button class="hero-chip" type="button" data-q="তেল">তেল</button>
+      <button class="hero-chip" type="button" data-q="সাবান">সাবান</button>
+      <button class="hero-chip" type="button" data-q="নাস্তা">নাস্তা</button>
     </div>
+    <ul class="hero-trust">
+      <li>💵 ক্যাশ অন ডেলিভারি</li>
+      <li>🎁 বিকাশ/নগদে ২% ক্যাশব্যাক</li>
+      <li>📞 ০১৬০৪-১৪৯১৫০</li>
+    </ul>
   </div>
-  <div class="category-shortcuts">
+  <!-- <div class="category-shortcuts">
     <button class="category-shortcut" type="button" data-jump="মুদি"><span>🛒</span>মুদি পণ্য</button>
     <button class="category-shortcut" type="button" data-jump="পানীয় ও নাস্তা"><span>🍪</span>নাস্তা</button>
     <button class="category-shortcut" type="button" data-jump="স্টেশনারি"><span>📚</span>স্টেশনারি</button>
-  </div>
+  </div> -->
 </div></div>
+
+
+
 
 <section id="menu"><div class="wrap">
   <h2>সব পণ্য</h2>
@@ -125,6 +129,12 @@
     <label>ধরন<input id="ac" list="acl" placeholder="যেমন: মুদি"><datalist id="acl"></datalist></label>
     <div class="two"><label>দাম (টাকা)<input id="ap" inputmode="numeric"></label>
     <label>একক<select id="au"><option>পিস</option><option>কেজি</option><option>লিটার</option><option>প্যাকেট</option><option>ডজন</option><option>বোতল</option></select></label></div>
+    <label>পরিমাণের ধাপ<select id="astep">
+      <option value="1">১ — পূর্ণ সংখ্যা</option>
+      <option value="0.5">০.৫ — আধা: ৫০০ গ্রাম/মিলি</option>
+      <option value="0.25">০.২৫ — সিকি: ২৫০ গ্রাম/মিলি</option>
+    </select></label>
+    <p class="delivery-note">খোলা (loose) কেজি/লিটারে বিক্রি হলে ০.২৫ বা ০.৫ বেছে নিন। প্যাকেটজাত পণ্যে ১ রাখুন।</p>
     <label>বিবরণ (ঐচ্ছিক)<textarea id="ad2" rows="2"></textarea></label>
     <label class="chk"><input type="checkbox" id="as" checked>স্টকে আছে</label>
     <label>ছবি<input id="ai" type="file" accept="image/*"></label>
