@@ -71,16 +71,21 @@ function formatQty(qty,unit){
   return unit?bn(value)+" "+unit:bn(value);
 }
 
-const cats=()=>["সব",...new Set(P.map(x=>x.c))];
+const cats=()=>[...new Set(P.map(x=>x.c))];
 const KS=["#0e5a5f","#a0522d","#8a3b6e","#2e6f9e","#7a1f3d","#3d8f5a","#c58a1c","#5d6f8a"];
-let cat="সব",q="",cart={};
+let q="",cart={};
 
-function filters(){
-  $("filters").innerHTML=cats().map(c=>`<button aria-pressed="${c===cat}" data-c="${esc(c)}">${esc(c)}</button>`).join("");
-  $("filters").querySelectorAll("button").forEach(b=>b.onclick=()=>{cat=b.dataset.c;filters();grid()});
+/* একই ফিল্টার নিয়ম গ্রিড ও ফলাফল বার—দুই জায়গায় ব্যবহার হয় */
+function visibleProducts(){
+  const needle=q.trim().toLowerCase();
+  if(!needle)return P;
+  return P.filter(x=>{
+    const haystack=(x.n+" "+x.d+" "+x.c).toLowerCase();
+    return haystack.includes(needle);
+  });
 }
 function grid(){
-  const L=P.filter(x=>(cat==="সব"||x.c===cat)&&(!q||(x.n+x.d+x.c).includes(q)));
+  const L=visibleProducts();
   $("grid").innerHTML=L.length?L.map(x=>`
   <article class="item" data-id="${x.id}"><div class="swatch${x.img?" has":""}" style="background:${esc(x.k)}">${x.img?`<img src="${esc(x.img)}" alt="${esc(x.n)}" loading="lazy">`:esc(x.n[0])}</div>
   <div class="body"><h3>${esc(x.n)}</h3><small>${esc(x.d||x.c)}</small>
@@ -98,7 +103,6 @@ function cardControlHTML(product){
   if(product.o)return `<button class="add" type="button" disabled>${STR.outOfStock}</button>`;
   const qty=cart[product.id];
   if(!qty)return `<button class="add" type="button" data-act="add">${STR.add}</button>`;
-  const step=normalizeStep(product.s);
   return `<div class="stepper"><button type="button" data-act="dec" aria-label="${STR.decrease}">−</button><span>${esc(formatQty(qty,product.u))}</span><button type="button" data-act="inc" aria-label="${STR.increase}">+</button></div>`;
 }
 function refreshCardControl(id){
@@ -225,9 +229,13 @@ function close_(){$("drawer").classList.remove("open");$("drawer").setAttribute(
 $("open").onclick=open_;$("close").onclick=close_;$("floatingCart").onclick=open_;
 
 /* খোঁজা */
-$("si").oninput=()=>{q=$("si").value.trim();cat="সব";filters();grid()};
-function focusSearch(){$("menu").scrollIntoView({block:"start"});setTimeout(()=>$("si").focus(),300)}
-$("sbtn").onclick=focusSearch;$("msearch").onclick=focusSearch;
+function focusSearch(){
+  const top=document.getElementById("top");
+  if(top)top.scrollIntoView({behavior:"smooth"});
+  setTimeout(()=>$("heroSearch").focus(),300);
+}
+$("sbtn").onclick=focusSearch;
+$("msearch").onclick=focusSearch;
 
 /* মেনু */
 const mm=$("mm");
@@ -373,12 +381,13 @@ function applyAll(){
       cart[id]=Math.min(adjusted,MAX_QTY);
     }
   }
-  filters();
+  renderHeroChips();
   grid();
   render();
+  updateResultsBar();
 }
 function aList(){
-  $("acl").innerHTML=cats().slice(1).map(c=>`<option value="${esc(c)}">`).join("");
+  $("acl").innerHTML=cats().map(c=>`<option value="${esc(c)}">`).join("");
   $("alist").innerHTML=P.length?P.map(x=>{
     const step=normalizeStep(x.s);
     const stepNote=step<1?" · "+STR.step+": "+esc(formatQty(step,x.u)):"";
@@ -523,30 +532,75 @@ document.addEventListener("keydown",e=>{if(e.key==="Escape"){closeSheet();closeA
 
 
 /* ── হিরো সার্চ ───────────────────────────────────────────────
-   #heroSearchForm / #heroSearch / .hero-chip | index.html
-   #si-এর নিজস্ব oninput অক্ষত থাকে; শুধু মান বসিয়ে input ইভেন্ট পাঠানো হয়। */
+   #heroSearchForm / #heroSearch / #heroChips / #resultsBar | index.html
+   #heroSearch-এ টাইপ করলে সাথে সাথে গ্রিড ফিল্টার হয়; টাইপ করার সময় স্ক্রল হয় না। */
+function renderHeroChips(){
+  const container=$("heroChips");
+  if(!container)return;
+  const counts=new Map();
+  P.forEach(x=>{
+    counts.set(x.c,(counts.get(x.c)||0)+1);
+  });
+  const top=[...counts.entries()]
+    .sort((a,b)=>b[1]-a[1])
+    .slice(0,6);
+  container.innerHTML=top.map(([name])=>`<button class="hero-chip" type="button" data-q="${esc(name)}">${esc(name)}</button>`).join("");
+}
+
+function updateResultsBar(){
+  const bar=$("resultsBar");
+  const text=$("resultsText");
+  if(!bar||!text)return;
+  const term=q.trim();
+  if(!term){
+    bar.hidden=true;
+    text.textContent="";
+    return;
+  }
+  const count=visibleProducts().length;
+  text.textContent="“"+term+"” এর ফলাফল · "+bn(count)+"টি পণ্য";
+  bar.hidden=false;
+}
+
 function bindHeroSearch(){
   const form=$("heroSearchForm");
   const input=$("heroSearch");
+  const chips=$("heroChips");
   if(!form||!input)return;
-  const search=term=>{
-    const value=String(term||"").trim();
-    if(!value)return;
-    $("si").value=value;
-    $("si").dispatchEvent(new Event("input",{bubbles:true}));
-    $("menu").scrollIntoView({behavior:"smooth",block:"start"});
-  };
+  input.addEventListener("input",()=>{
+    q=input.value.trim();
+    grid();
+    updateResultsBar();
+  });
   form.addEventListener("submit",event=>{
     event.preventDefault();
-    search(input.value);
+    q=input.value.trim();
+    grid();
+    updateResultsBar();
+    $("menu").scrollIntoView({behavior:"smooth",block:"start"});
   });
-  document.querySelectorAll(".hero-chip").forEach(chip=>{
-    chip.addEventListener("click",()=>{
-      const term=chip.dataset.q||chip.textContent;
+  /* চিপের ক্লিক একবারই বাঁধা—চিপগুলো পরে রেন্ডার হলেও কাজ করে */
+  if(chips){
+    chips.addEventListener("click",event=>{
+      const chip=event.target.closest(".hero-chip");
+      if(!chip)return;
+      const term=chip.dataset.q||"";
       input.value=term;
-      search(term);
+      q=term;
+      grid();
+      updateResultsBar();
+      $("menu").scrollIntoView({behavior:"smooth",block:"start"});
     });
-  });
+  }
+  const clear=$("resultsClear");
+  if(clear){
+    clear.addEventListener("click",()=>{
+      input.value="";
+      q="";
+      grid();
+      updateResultsBar();
+    });
+  }
 }
 
 /* ── LIVE STATUS BAR ──────────────────────────────────────────
@@ -554,7 +608,7 @@ function bindHeroSearch(){
    সময় সবসময় বাংলাদেশ (Asia/Dhaka); ডিভাইসের টাইমজোন ব্যবহার হয় না। */
 const STATUS_OPEN_MESSAGES=[
   "এখন খোলা আছে · রাত ১০টা পর্যন্ত",
-  "১,৫০০ টাকার বেশি কেনাকাটায় ডেলিভারি ফ্রি",
+  "১,৫০০ টাকা বা তার বেশি কেনাকাটায় ডেলিভারি ফ্রি",
   "বিকাশ/নগদে পেমেন্ট করলে ২% ক্যাশব্যাক"
 ];
 const STATUS_LATE_MESSAGE="দোকান খোলা আছে · রাত ৯টার পর অর্ডার আগামীকাল সকাল ৮–৯টায় পৌঁছাবে";
@@ -620,5 +674,7 @@ function renderStatusBar(){
 
 bindHeroSearch();
 renderStatusBar();
-filters();grid();render();if(sb)refreshProducts();
-document.querySelectorAll("[data-jump]").forEach(b=>b.addEventListener("click",()=>{const wanted=b.dataset.jump;const found=cats().find(c=>c===wanted)||(wanted==="নাস্তা"?cats().find(c=>c.includes("নাস্তা")):null);if(found){cat=found;filters();grid();}$("menu").scrollIntoView({behavior:"smooth"});}));
+renderHeroChips();
+grid();
+render();
+if(sb)refreshProducts();

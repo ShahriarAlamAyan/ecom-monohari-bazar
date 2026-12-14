@@ -31,31 +31,19 @@
 <main id="top">
 <div class="hero"><div class="wrap">
   <div class="hero-content">
-    <span class="hero-kicker">মনোহারি বাজার • আপনার পাশের দোকান</span>
     <h1>আপনার প্রয়োজনের সবকিছু, এক জায়গায়</h1>
     <p>চাল, ডাল, তেল, সাবান — খুঁজুন, কার্টে যোগ করুন, ঘরে বসে অর্ডার করুন।</p>
     <form class="hero-search" id="heroSearchForm" role="search">
       <input id="heroSearch" type="search" placeholder="কী খুঁজছেন? যেমন: চাল, সাবান, খাতা" aria-label="পণ্য খুঁজুন" autocomplete="off">
       <button type="submit">খুঁজুন</button>
     </form>
-    <div class="hero-chips" aria-label="জনপ্রিয় খোঁজ">
-      <button class="hero-chip" type="button" data-q="চাল">চাল</button>
-      <button class="hero-chip" type="button" data-q="ডাল">ডাল</button>
-      <button class="hero-chip" type="button" data-q="তেল">তেল</button>
-      <button class="hero-chip" type="button" data-q="সাবান">সাবান</button>
-      <button class="hero-chip" type="button" data-q="নাস্তা">নাস্তা</button>
-    </div>
+    <div class="hero-chips" id="heroChips" aria-label="জনপ্রিয় ধরন"></div>
     <ul class="hero-trust">
       <li>💵 ক্যাশ অন ডেলিভারি</li>
       <li>🎁 বিকাশ/নগদে ২% ক্যাশব্যাক</li>
       <li>📞 ০১৬০৪-১৪৯১৫০</li>
     </ul>
   </div>
-  <!-- <div class="category-shortcuts">
-    <button class="category-shortcut" type="button" data-jump="মুদি"><span>🛒</span>মুদি পণ্য</button>
-    <button class="category-shortcut" type="button" data-jump="পানীয় ও নাস্তা"><span>🍪</span>নাস্তা</button>
-    <button class="category-shortcut" type="button" data-jump="স্টেশনারি"><span>📚</span>স্টেশনারি</button>
-  </div> -->
 </div></div>
 
 
@@ -63,8 +51,7 @@
 
 <section id="menu"><div class="wrap">
   <h2>সব পণ্য</h2>
-  <input class="search" id="si" type="search" placeholder="পণ্যের নাম লিখুন, যেমন: চাল, সাবান, খাতা" aria-label="পণ্য খুঁজুন">
-  <div class="filters" id="filters" role="group" aria-label="ধরন অনুযায়ী দেখুন"></div>
+  <div class="results-bar" id="resultsBar" hidden><span id="resultsText"></span><button type="button" id="resultsClear">সব পণ্য দেখুন</button></div>
   <div class="grid" id="grid"></div>
 </div></section>
 
