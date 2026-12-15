@@ -308,7 +308,7 @@ function sum(){
   updateDeliveryProgress();
 }
 
-function openSheet(){close_();closeMenu();resetSheetView();sum();
+function openSheet(){close_();closeMenu();resetSheetView();sum();updateCustomerAuthBox();
   $("ov").classList.add("on");$("sheet").classList.add("on");$("sheet").setAttribute("aria-hidden","false")}
 function closeSheet(){$("sheet").classList.remove("on");$("sheet").setAttribute("aria-hidden","true");if(!$("adm").classList.contains("on"))$("ov").classList.remove("on")}
 $("sheetbtn").onclick=openSheet;$("mos").onclick=openSheet;$("sx").onclick=closeSheet;
@@ -317,6 +317,11 @@ $("order").onclick=async()=>{
   if(submitting)return;
   const ids=Object.keys(cart);
   if(!ids.length){$("err").textContent="আগে কার্টে পণ্য যোগ করুন।";return}
+  if(!customerUser){
+    $("err").textContent="অর্ডার নিশ্চিত করতে আগে Google দিয়ে সাইন ইন করুন।";
+    focusGoogleSignIn();
+    return;
+  }
   const nm=$("nm").value.trim(),ph=$("ph").value.trim(),ad=$("ad").value.trim();
   if(!nm||!ph||!ad){$("err").textContent="নাম, মোবাইল নম্বর ও ঠিকানা দিন।";return}
   if(!/^(\+?88)?01[3-9]\d{8}$/.test(en(ph).replace(/[\s-]/g,""))){$("err").textContent="সঠিক মোবাইল নম্বর দিন, যেমন ০১৭XXXXXXXX।";return}
@@ -403,7 +408,82 @@ async function loginAdmin(){
   if(ae||!allowed){await sb.auth.signOut();alert("এই অ্যাকাউন্টের অ্যাডমিন অনুমতি নেই।");return;}
   adminUser=data.user;adminButton();await refreshProducts();openAdm();
 }
-if(sb){sb.auth.getSession().then(async({data})=>{if(data.session){const u=data.session.user;const {data:a}=await sb.from("shop_admins").select("user_id").eq("user_id",u.id).maybeSingle();if(a){adminUser=u;adminButton();}}});}
+/* ── CUSTOMER GOOGLE AUTH (CHECKOUT) ──────────────────────────
+   অতিথি হিসেবে দেখা, খোঁজা, কার্ট ও #sheet—সবই সাইন ইন ছাড়া খোলা।
+   শুধু অর্ডার নিশ্চিত করার সময় Google সাইন ইন লাগে। গ্রাহক লগইন
+   কখনো #adm অ্যাক্সেস দেয় না—সেটি শুধু shop_admins + adminUser দিয়েই হয়। */
+let customerUser=null;
+function customerName(user){
+  const meta=(user&&user.user_metadata)||{};
+  return meta.full_name||meta.name||(user&&user.email)||"";
+}
+function updateCustomerAuthBox(){
+  const note=$("custAuthNote"),btn=$("googleSignIn"),who=$("custAuthUser");
+  if(!note||!btn||!who)return;
+  if(customerUser){
+    const name=customerName(customerUser);
+    note.hidden=true;btn.hidden=true;who.hidden=false;
+    $("custName").textContent=name||"গ্রাহক";
+    const email=customerUser.email||"";
+    $("custEmail").textContent=email&&email!==name?email:"";
+    $("custEmail").hidden=!$("custEmail").textContent;
+    if($("nm")&&!$("nm").value.trim())$("nm").value=name||"";
+  }else{
+    note.hidden=false;btn.hidden=false;who.hidden=true;
+    $("custName").textContent="";$("custEmail").textContent="";
+  }
+}
+function setCustomerUser(user){customerUser=user||null;updateCustomerAuthBox();}
+/* অর্ডার গেটে সাইন-ইন বাটনটি সাময়িকভাবে হাইলাইট ও ফোকাস করা হয় */
+function focusGoogleSignIn(){
+  const btn=$("googleSignIn");
+  if(!btn)return;
+  btn.classList.add("attention");
+  try{btn.focus({preventScroll:false});}catch(e){btn.focus();}
+  clearTimeout(focusGoogleSignIn.timer);
+  focusGoogleSignIn.timer=setTimeout(()=>btn.classList.remove("attention"),4000);
+}
+if($("googleSignIn"))$("googleSignIn").onclick=async()=>{
+  const btn=$("googleSignIn");
+  if(!sb){$("err").textContent="Google সাইন ইন এখন পাওয়া যাচ্ছে না। একটু পরে আবার চেষ্টা করুন।";return;}
+  const label=btn.textContent;
+  btn.disabled=true;btn.textContent="Google-এ নিয়ে যাওয়া হচ্ছে...";
+  try{
+    const {error}=await sb.auth.signInWithOAuth({provider:"google",options:{redirectTo:window.location.origin+window.location.pathname}});
+    if(error){
+      btn.disabled=false;btn.textContent=label;
+      $("err").textContent="Google সাইন ইন শুরু করা যায়নি। আবার চেষ্টা করুন।";
+    }
+  }catch(e){
+    btn.disabled=false;btn.textContent=label;
+    $("err").textContent="Google সাইন ইন শুরু করা যায়নি। আবার চেষ্টা করুন।";
+  }
+};
+if($("custSignOut"))$("custSignOut").onclick=async()=>{
+  const btn=$("custSignOut");
+  if(!sb){setCustomerUser(null);return;}
+  btn.disabled=true;
+  try{await sb.auth.signOut();}catch(e){}
+  btn.disabled=false;
+  setCustomerUser(null);
+  /* অ্যাডমিন ও গ্রাহক একই Supabase সেশন ভাগ করেন */
+  if(adminUser){adminUser=null;adminButton();if($("adm").classList.contains("on"))closeAdm();}
+  $("err").textContent="সাইন আউট হয়েছে। অর্ডার করতে আবার Google দিয়ে সাইন ইন করুন।";
+};
+if(sb){
+  sb.auth.getSession().then(async({data})=>{
+    const u=data&&data.session?data.session.user:null;
+    setCustomerUser(u);
+    if(u){
+      const {data:a}=await sb.from("shop_admins").select("user_id").eq("user_id",u.id).maybeSingle();
+      if(a){adminUser=u;adminButton();}
+    }
+  });
+  sb.auth.onAuthStateChange((event,session)=>{
+    setCustomerUser(session?session.user:null);
+  });
+}
+updateCustomerAuthBox();
 function applyAll(){
   for(const id of Object.keys(cart)){
     const product=P.find(p=>p.id==id);

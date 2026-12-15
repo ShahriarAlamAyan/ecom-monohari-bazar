@@ -273,3 +273,24 @@ section{padding:34px 0}.grid{gap:16px}.item{border:1px solid #e9e9e9;border-radi
 .step-preview{min-height:20px;margin:2px 0 8px;font-size:14px;font-weight:600;color:#16803c}
 .step-preview.bad{color:#c62828}
 .hint{display:block;margin:-4px 0 8px;font-size:13px;color:#626262}
+
+/* ===== CUSTOMER AUTH (CHECKOUT) ===== */
+/* Guest-first: this box only asks for Google sign-in when the order is confirmed. */
+.auth-box{margin:12px 0;padding:12px 14px;border:1px solid #d7eadc;border-radius:12px;background:#f7fbf8}
+.auth-note{margin:0 0 10px;font-size:13px;line-height:1.55;color:#3f5a4c}
+.auth-btn{width:100%;min-height:46px;display:inline-flex;align-items:center;justify-content:center;gap:8px;border:1px solid #dadce0;border-radius:10px;background:#fff;color:#111;font:inherit;font-weight:700;cursor:pointer}
+.auth-btn:hover{background:#f5f7f6}
+.auth-btn:disabled{opacity:.7;cursor:progress}
+.auth-btn.attention{outline:3px solid rgba(22,128,60,.4);outline-offset:2px;box-shadow:0 0 0 3px rgba(22,128,60,.14);animation:authPulse 1s ease-in-out 2}
+@keyframes authPulse{0%,100%{transform:scale(1)}50%{transform:scale(1.015)}}
+.auth-user{display:flex;align-items:center;gap:10px}
+.auth-avatar{flex:none;width:38px;height:38px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:#e7f4eb;color:#14532d;font-size:19px;line-height:1}
+.auth-who{flex:1;min-width:0;display:grid;gap:1px}
+.auth-who strong{font-size:15px;color:#111;overflow-wrap:anywhere}
+.auth-who small{font-size:13px;color:#626262;overflow-wrap:anywhere}
+.auth-out{flex:none;min-height:38px;padding:6px 14px;border:1px solid #ccc;border-radius:999px;background:#fff;color:#111;font:inherit;font-size:14px;font-weight:600;cursor:pointer}
+.auth-out:hover{background:#f5f5f5}
+.auth-out:disabled{opacity:.7;cursor:progress}
+.auth-note[hidden],.auth-btn[hidden],.auth-user[hidden]{display:none}
+@media(prefers-reduced-motion:reduce){.auth-btn.attention{animation:none}}
+@media(max-width:380px){.auth-box{padding:10px 12px}.auth-out{padding:6px 10px;font-size:13px}}

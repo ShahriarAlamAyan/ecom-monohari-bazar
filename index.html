@@ -82,6 +82,15 @@
   <div class="dh" style="padding:0 0 12px;border:0"><h2 id="shtitle">অর্ডার শিট</h2><button class="x" id="sx" aria-label="অর্ডার শিট বন্ধ করুন">×</button></div>
   <div class="f" id="checkoutBody">
     <div class="sum" id="sum"></div><div class="delivery-progress" id="deliveryProgress" aria-live="polite"></div>
+    <div class="auth-box" id="custAuth" aria-live="polite">
+      <p class="auth-note" id="custAuthNote">এখনই কিছু কিনতে হবে না—স্বাধীনভাবে সব পণ্য দেখুন ও কার্টে রাখুন। অর্ডার নিশ্চিত করার সময়েই কেবল Google দিয়ে সাইন ইন করতে হবে।</p>
+      <button type="button" class="auth-btn" id="googleSignIn">Google দিয়ে সাইন ইন</button>
+      <div class="auth-user" id="custAuthUser" hidden>
+        <span class="auth-avatar" aria-hidden="true">👤</span>
+        <span class="auth-who"><strong id="custName"></strong><small id="custEmail"></small></span>
+        <button type="button" class="auth-out" id="custSignOut">সাইন আউট</button>
+      </div>
+    </div>
     <label>আপনার নাম<input id="nm" autocomplete="name"></label>
     <label>মোবাইল নম্বর<input id="ph" inputmode="tel" autocomplete="tel" placeholder="০১৭XXXXXXXX"></label>
     <label>ডেলিভারির সম্পূর্ণ ঠিকানা<textarea id="ad" rows="2" placeholder="এলাকা, ইউনিয়ন/ওয়ার্ড, গ্রাম বা বাসার ঠিকানা"></textarea></label>
