@@ -112,20 +112,47 @@
   <div class="sum"><strong>অ্যাডমিন:</strong> আপনার Supabase সংযোগ সেট করা আছে। পণ্য যোগ, ছবি আপলোড, সম্পাদনা ও মুছে ফেলার কাজ এখান থেকেই করুন।</div>
   <div class="f">
     <h3 id="aft">নতুন পণ্য যোগ করুন</h3>
-    <label>নাম<input id="an"></label>
-    <label>ধরন<input id="ac" list="acl" placeholder="যেমন: মুদি"><datalist id="acl"></datalist></label>
-    <div class="two"><label>দাম (টাকা)<input id="ap" inputmode="numeric"></label>
-    <label>একক<select id="au"><option>পিস</option><option>কেজি</option><option>লিটার</option><option>প্যাকেট</option><option>ডজন</option><option>বোতল</option></select></label></div>
-    <label>পরিমাণের ধাপ<select id="astep">
-      <option value="1">১ — পূর্ণ সংখ্যা</option>
-      <option value="0.5">০.৫ — আধা: ৫০০ গ্রাম/মিলি</option>
-      <option value="0.25">০.২৫ — সিকি: ২৫০ গ্রাম/মিলি</option>
-    </select></label>
-    <p class="delivery-note">খোলা (loose) কেজি/লিটারে বিক্রি হলে ০.২৫ বা ০.৫ বেছে নিন। প্যাকেটজাত পণ্যে ১ রাখুন।</p>
-    <label>বিবরণ (ঐচ্ছিক)<textarea id="ad2" rows="2"></textarea></label>
-    <label class="chk"><input type="checkbox" id="as" checked>স্টকে আছে</label>
-    <label>ছবি<input id="ai" type="file" accept="image/*"></label>
-    <div class="aprev" id="aprev"></div>
+    <section class="acard">
+      <h4>মৌলিক তথ্য</h4>
+      <label>নাম<input id="an"></label>
+      <label>ধরন<input id="ac" autocomplete="off" placeholder="যেমন: মুদি"></label>
+      <div class="chip-row" id="acChips" role="group" aria-label="বিদ্যমান ধরন"></div>
+      <small class="hint">নতুন ধরন লিখতে উপরের বক্সে টাইপ করুন।</small>
+    </section>
+    <section class="acard">
+      <h4>দাম ও একক</h4>
+      <div class="two"><label><span id="apLabel">দাম (তাকা)</span><input id="ap" inputmode="numeric"></label>
+      <label>একক<select id="au"><option>পিস</option><option>কেজি</option><option>লিটার</option><option>প্যাকেট</option><option>ডজন</option><option>বোতল</option><option>বস্তা</option><option>হালি</option><option>কেস</option></select></label></div>
+      <small id="auHint" class="hint"></small>
+    </section>
+    <section class="acard">
+      <h4>পরিমাণ</h4>
+      <div class="two">
+        <div>
+          <label><span id="astepLabel">পরিমাণের ধাপ</span><input id="astep" type="text" inputmode="decimal" autocomplete="off" value="1"></label>
+          <div class="chip-row" id="astepChips" role="group" aria-label="দ্রুত বেছে নিন"></div>
+          <div id="astepPreview" class="step-preview" aria-live="polite"></div>
+        </div>
+        <div>
+          <label><span id="afirstLabel">প্রথমবার যোগের পরিমাণ (ঐচ্ছিক)</span><input id="afirst" type="text" inputmode="decimal" autocomplete="off" placeholder="খালি রাখলে স্বয়ংক্রিয়"></label>
+          <div class="chip-row" id="afirstChips" role="group" aria-label="দ্রুত বেছে নিন"></div>
+          <div id="afirstPreview" class="step-preview" aria-live="polite"></div>
+        </div>
+      </div>
+    </section>
+    <section class="acard">
+      <h4>বিবরণ ও ছবি</h4>
+      <label>বিবরণ (ঐচ্ছিক)<textarea id="ad2" rows="2"></textarea></label>
+      <label>ছবি<input id="ai" type="file" accept="image/*"></label>
+      <div class="aprev" id="aprev"></div>
+    </section>
+    <section class="acard">
+      <label class="switch-row" for="as">
+        <input type="checkbox" id="as" class="switch-input" role="switch" checked>
+        <span class="switch-ui" aria-hidden="true"></span>
+        <span class="switch-label"><span class="t-on">স্টকে আছে</span><span class="t-off">স্টক শেষ</span><small>বন্ধ করলে ক্রেতারা “স্টক শেষ” দেখবে।</small></span>
+      </label>
+    </section>
     <div class="err" id="aerr" role="alert"></div>
     <button class="order" id="asave">তালিকায় যোগ করুন</button>
     <button class="ib" id="acancel" hidden>বাতিল</button>

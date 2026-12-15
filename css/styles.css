@@ -71,7 +71,7 @@ footer{padding:24px 0 40px;color:var(--muted);text-align:center;border-top:1px s
 .pay input,.chk input{width:auto}
 .sum{border:1px dashed var(--line);border-radius:10px;padding:10px 14px;font-size:15px}
 .sum div{display:flex;justify-content:space-between;gap:12px}
-.arow{display:flex;align-items:center;gap:8px;padding:8px 0;border-bottom:1px dashed var(--line)}
+.arow{display:flex;align-items:center;gap:8px;padding:10px 0;border-bottom:1px dashed var(--line)}
 .arow .t{flex:1;min-width:0}
 .arow img,.arow .th{width:48px;height:48px;border-radius:8px;object-fit:cover;flex:none;display:flex;align-items:center;justify-content:center;color:#fff;font-weight:700}
 .aprev img{max-width:140px;border-radius:8px;display:block;margin-bottom:6px}
@@ -234,5 +234,42 @@ section{padding:34px 0}.grid{gap:16px}.item{border:1px solid #e9e9e9;border-radi
 .ostatus .ays{font-size:13px;color:#16803c;font-weight:600}
 .err.ok{color:#16803c}
 
+/* ===== ADMIN FORM ===== */
+.acard{border:1px solid #e8e8e8;border-radius:14px;padding:14px;background:#fff;display:grid;gap:12px}
+.acard h4{margin:0;font-size:15px;color:#111}
+.acard .two>div{display:grid;gap:6px}
+#adm .f input,#adm .f select,#adm .f textarea{min-height:44px;border-radius:10px;border:1px solid #ddd}
+#adm .f input:focus,#adm .f select:focus,#adm .f textarea:focus{outline:none;border-color:#16803c;box-shadow:0 0 0 3px rgba(22,128,60,.15)}
+.chip-row{display:flex;flex-wrap:wrap;gap:6px}
+.chip{min-height:36px;padding:4px 12px;border:1px solid #ddd;border-radius:999px;background:#fff;color:#111;font:inherit;font-size:14px;cursor:pointer}
+.chip:hover{background:#f3f4f6}
+.chip.selected{background:#ecfdf5;border-color:#16803c;color:#0f6b35;font-weight:700}
+#adm .f .switch-row{display:flex;flex-direction:row-reverse;justify-content:space-between;align-items:center;gap:12px;padding:12px 14px;border:1px solid #e5e7eb;border-radius:12px;background:#fff;cursor:pointer}
+#adm .f .switch-input{position:absolute;opacity:0;width:1px;height:1px;margin:0;padding:0;border:0;min-height:0}
+.switch-ui{flex:none;position:relative;width:52px;height:30px;border-radius:999px;background:#d1d5db;transition:background .2s}
+.switch-ui::after{content:"";position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.3);transition:transform .2s}
+.switch-input:checked+.switch-ui{background:#16803c}
+.switch-input:checked+.switch-ui::after{transform:translateX(22px)}
+.switch-input:focus-visible+.switch-ui{outline:3px solid rgba(22,128,60,.35);outline-offset:2px}
+.switch-label{display:grid;gap:2px;font-weight:700}
+.switch-label small{font-weight:400;color:#626262}
+.t-on{display:none;color:#16803c}
+.t-off{display:inline;color:#c62828}
+.switch-input:checked~.switch-label .t-on{display:inline}
+.switch-input:checked~.switch-label .t-off{display:none}
+.badge{display:inline-block;padding:2px 8px;border-radius:999px;font-size:12px;font-weight:700;margin-left:6px}
+.badge.ok{background:#ecfdf5;color:#0f6b35}
+.badge.off{background:#fef2f2;color:#b42318}
+#asave{width:100%;min-height:48px;background:#16803c;color:#fff;border:0;border-radius:12px;font-weight:700}
+#acancel,#apub{width:100%;min-height:44px;background:#fff;border:1px solid #ccc;border-radius:12px;color:#111}
+.arow .ib{min-height:36px}
+@media(max-width:480px){.two{grid-template-columns:1fr}}
+@media(prefers-reduced-motion:reduce){.switch-ui,.switch-ui::after{transition:none}}
+
 /* Admin panel always uses the light storefront palette (also in dark-mode browsers) */
 #adm{background:#fff!important;color:#111!important;color-scheme:light;--bg:#fff;--surface:#fff;--ink:#111;--muted:#626262;--brand:#111;--line:#e8e8e8;--err:#c62828}
+
+/* ===== STEP PREVIEW & HINTS ===== */
+.step-preview{min-height:20px;margin:2px 0 8px;font-size:14px;font-weight:600;color:#16803c}
+.step-preview.bad{color:#c62828}
+.hint{display:block;margin:-4px 0 8px;font-size:13px;color:#626262}

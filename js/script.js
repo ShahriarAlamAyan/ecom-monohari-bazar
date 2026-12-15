@@ -42,12 +42,50 @@ const STR={
 };
 
 /* ===== QUANTITY HELPERS ===== */
-/* স্টেপ শুধু অনুমোদিত মানের মধ্যে; ডেটাবেসে step না থাকলে ১ ধরা হয়। */
-const ALLOWED_STEPS=[1,0.5,0.25];
+/* ধাপ ও প্রথমবারের পরিমাণ ডেটাবেসে কেজি/লিটার/সাধারণ সংখ্যা হিসেবেই থাকে;
+   অ্যাডমিন ফর্মে কেজি→গ্রাম, লিটার→মিলি হিসেবে দেখানো ও নেওয়া হয়। */
+const MIN_STEP=0.05,MAX_STEP=999;
 const MAX_QTY=99;
-function normalizeStep(value){
+function isMeasureUnit(unit){
+  return unit===STR.kg||unit===STR.liter;
+}
+/* সংরক্ষিত মান যাচাই: সর্বোচ্চ দুই দশমিক, ০.০৫ থেকে ৯৯৯ */
+function parseStepValue(value){
   const step=Number(value);
-  return ALLOWED_STEPS.includes(step)?step:1;
+  if(!Number.isFinite(step)||step<MIN_STEP||step>MAX_STEP)return null;
+  if(Math.abs(step*100-Math.round(step*100))>1e-9)return null;
+  return roundQty(step);
+}
+function normalizeStep(value){
+  const step=parseStepValue(Number(value));
+  return step===null?1:step;
+}
+/* অ্যাডমিনের লেখা (গ্রাম/মিলি/সংখ্যা) → সংরক্ষিত মান (কেজি/লিটার/সংখ্যা) */
+function inputToQty(text,unit){
+  const raw=en(text==null?"":String(text).trim());
+  if(!raw)return null;
+  const value=Number(raw);
+  if(!Number.isFinite(value)||value<=0)return null;
+  return isMeasureUnit(unit)?value/1000:value;
+}
+function qtyToInput(qty,unit){
+  return isMeasureUnit(unit)?String(Math.round(qty*1000)):String(qty);
+}
+function maxQtyFor(product){
+  const step=normalizeStep(product.s);
+  return Math.max(step,roundQty(Math.floor(MAX_QTY/step+1e-9)*step));
+}
+/* প্রথমবার যোগের পরিমাণ: অ্যাডমিন দিলে সেটি, নাহলে পুরোনো নিয়ম (ধাপ বা ১) */
+function firstQtyFor(product){
+  const step=normalizeStep(product.s);
+  const max=maxQtyFor(product);
+  if(product.fq>0){
+    const ratio=product.fq/step;
+    if(Math.abs(ratio-Math.round(ratio))<1e-9){
+      return Math.min(roundQty(product.fq),max);
+    }
+  }
+  return Math.min(roundQty(Math.ceil(roundQty(1/step))*step),max);
 }
 function roundQty(qty){
   return Math.round(qty*100)/100;
@@ -131,7 +169,7 @@ $("grid").addEventListener("click",event=>{
   if(!product)return;
   const step=normalizeStep(product.s);
   if(button.dataset.act==="add"){
-    add(id,Math.max(step,1));
+    add(id,firstQtyFor(product));
     card.classList.remove("just-added");
     void card.offsetWidth;
     card.classList.add("just-added");
@@ -190,7 +228,7 @@ function add(id,delta){
   if(next<=0){
     delete cart[id];
   }else{
-    cart[id]=Math.min(next,MAX_QTY);
+    cart[id]=Math.min(next,maxQtyFor(product));
   }
   render();
   refreshCardControl(id);
@@ -351,7 +389,7 @@ async function refreshProducts(){
   if(!sb)return;
   const {data,error}=await sb.from("products").select("*").order("id");
   if(error){console.error(error);return;}
-  P=(data||[]).map(x=>({id:x.id,n:x.name,c:x.category,u:x.unit,p:Number(x.price),d:x.description||"",k:x.color||"#216344",img:x.image_url||"",o:!!x.out_of_stock,s:normalizeStep(x.step)}));
+  P=(data||[]).map(x=>({id:x.id,n:x.name,c:x.category,u:x.unit,p:Number(x.price),d:x.description||"",k:x.color||"#216344",img:x.image_url||"",o:!!x.out_of_stock,s:normalizeStep(x.step),fq:Number(x.first_qty)||0}));
   applyAll();
 }
 async function loginAdmin(){
@@ -378,7 +416,7 @@ function applyAll(){
     const steps=Math.ceil(roundQty(qty/step));
     const adjusted=roundQty(steps*step);
     if(adjusted!==qty){
-      cart[id]=Math.min(adjusted,MAX_QTY);
+      cart[id]=Math.min(adjusted,maxQtyFor(product));
     }
   }
   renderHeroChips();
@@ -387,13 +425,149 @@ function applyAll(){
   updateResultsBar();
 }
 function aList(){
-  $("acl").innerHTML=cats().map(c=>`<option value="${esc(c)}">`).join("");
+  renderCategoryChips();
   $("alist").innerHTML=P.length?P.map(x=>{
     const step=normalizeStep(x.s);
-    const stepNote=step<1?" · "+STR.step+": "+esc(formatQty(step,x.u)):"";
-    return `<div class="arow">${x.img?`<img src="${esc(x.img)}" alt="">`:`<span class="th" style="background:${esc(x.k)}">${esc(x.n[0])}</span>`}<div class="t"><strong>${esc(x.n)}</strong>${x.o?" (স্টক শেষ)":""}<br><small>${bn(x.p)} টাকা / ${esc(x.u)}, ${esc(x.c)}${stepNote}</small></div><button class="ib" data-e="${x.id}">সম্পাদনা</button><button class="ib" data-x="${x.id}">মুছুন</button></div>`;
+    const stepNote=step!==1?" · "+STR.step+": "+esc(formatQty(step,x.u)):"";
+    const firstNote=x.fq>0?" · প্রথমবার: "+esc(formatQty(x.fq,x.u)):"";
+    return `<div class="arow">${x.img?`<img src="${esc(x.img)}" alt="">`:`<span class="th" style="background:${esc(x.k)}">${esc(x.n[0])}</span>`}<div class="t"><strong>${esc(x.n)}</strong>${x.o?'<span class="badge off">স্টক শেষ</span>':'<span class="badge ok">স্টকে আছে</span>'}<br><small>${bn(x.p)} টাকা / ${esc(x.u)}, ${esc(x.c)}${stepNote}${firstNote}</small></div><button class="ib" data-e="${x.id}">সম্পাদনা</button><button class="ib" data-x="${x.id}">মুছুন</button></div>`;
   }).join(""):'<p class="empty">তালিকা খালি।</p>';
 }
+
+/* ── ADMIN STEP & PRICE HELPERS ───────────────────────────────
+   #apLabel / #auHint / #astep / #astepPreview /
+   #afirst / #afirstPreview | index.html
+   অ্যাডমিন কেজি-পণ্যে গ্রাম, লিটার-পণ্যে মিলি লিখবেন; সংরক্ষণ হয় কেজি/লিটারে। */
+let adminUnitClass="plain";
+function unitClass(unit){
+  return isMeasureUnit(unit)?"measure":"plain";
+}
+function updateUnitHints(){
+  const unit=$("au").value;
+  renderStepChips();
+  if(unit===STR.kg){
+    $("apLabel").textContent="দাম (টাকা) — প্রতি ১ কেজির দাম";
+    $("auHint").textContent="খোলা বিক্রির জন্য প্রতি ১ কেজির দাম দিন। প্যাকেটজাত পণ্য হলে একক পিস/প্যাকেট/বোতল বেছে নিন।";
+    $("astepLabel").textContent="পরিমাণের ধাপ (গ্রামে)";
+    $("afirstLabel").textContent="প্রথমবার যোগের পরিমাণ (গ্রামে, ঐচ্ছিক)";
+  }else if(unit===STR.liter){
+    $("apLabel").textContent="দাম (টাকা) — প্রতি ১ লিটারের দাম";
+    $("auHint").textContent="খোলা বিক্রির জন্য প্রতি ১ লিটারের দাম দিন। প্যাকেটজাত পণ্য হলে একক পিস/প্যাকেট/বোতল বেছে নিন।";
+    $("astepLabel").textContent="পরিমাণের ধাপ (মিলিতে)";
+    $("afirstLabel").textContent="প্রথমবার যোগের পরিমাণ (মিলিতে, ঐচ্ছিক)";
+  }else{
+    $("apLabel").textContent="দাম (টাকা) — প্রতিটি "+unit+"-এর দাম";
+    $("auHint").textContent="";
+    $("astepLabel").textContent="পরিমাণের ধাপ (সংখ্যা)";
+    $("afirstLabel").textContent="প্রথমবার যোগের পরিমাণ (সংখ্যা, ঐচ্ছিক)";
+  }
+}
+function updateStepPreview(){
+  const unit=$("au").value;
+  const step=parseStepValue(inputToQty($("astep").value,unit));
+  const stepBox=$("astepPreview");
+  if(step===null){
+    stepBox.textContent="সঠিক সংখ্যা দিন (গ্রাম/মিলির ক্ষেত্রে ৫০ বা তার বেশি, ১০ এর গুণিতক, যেমন ৫০, ১০০, ২৫০; অন্যথায় ০.০৫ থেকে ৯৯৯)";
+    stepBox.classList.add("bad");
+  }else{
+    stepBox.textContent="ক্রেতা প্রতিবার বাড়াবে/কমাবে: "+formatQty(step,unit);
+    stepBox.classList.remove("bad");
+  }
+  const firstBox=$("afirstPreview");
+  const firstText=$("afirst").value.trim();
+  if(!firstText){
+    firstBox.textContent="খালি থাকলে প্রথমবার "+formatQty(firstQtyFor({s:step,fq:0}),unit)+" যোগ হবে";
+    firstBox.classList.remove("bad");
+    return;
+  }
+  const first=parseStepValue(inputToQty(firstText,unit));
+  if(step===null||first===null||Math.abs(first/step-Math.round(first/step))>1e-9){
+    firstBox.textContent="ধাপের গুণিতক হতে হবে।";
+    firstBox.classList.add("bad");
+    return;
+  }
+  firstBox.textContent="প্রথমবার যোগ হবে: "+formatQty(first,unit);
+  firstBox.classList.remove("bad");
+}
+$("astep").addEventListener("input",updateStepPreview);
+$("afirst").addEventListener("input",updateStepPreview);
+$("au").addEventListener("change",()=>{
+  const unit=$("au").value;
+  const nextClass=unitClass(unit);
+  if(nextClass!==adminUnitClass){
+    $("astep").value=nextClass==="measure"?"1000":"1";
+    $("afirst").value="";
+  }
+  adminUnitClass=nextClass;
+  updateUnitHints();
+  updateStepPreview();
+});
+updateUnitHints();
+updateStepPreview();
+
+/* ── ADMIN CHIPS ──────────────────────────────────────────────
+   #acChips / #astepChips / #afirstChips | index.html
+   ডেটালিস্টের বদলে সবসময় দেখা যায় এমন চিপ—মোবাইলেও সহজে ট্যাপ করা যায়। */
+function renderCategoryChips(){
+  const box=$("acChips");
+  if(!box)return;
+  const current=$("ac").value.trim();
+  const list=cats().sort((a,b)=>a.localeCompare(b,"bn"));
+  box.innerHTML=list.map(c=>`<button type="button" class="chip${c===current?" selected":""}" data-v="${esc(c)}">${esc(c)}</button>`).join("");
+}
+/* একক অনুযায়ী ধাপের প্রিসেট: কেজি/লিটারে গ্রাম/মিলি, অন্যগুলোতে সরাসরি সংখ্যা */
+function getStepPresets(unit){
+  const measure=isMeasureUnit(unit);
+  const values=measure?[50,100,250,500,1000,2000,5000]:[1,2,6,12];
+  return values.map(v=>({
+    v,
+    label:measure?formatQty(v/1000,unit):bn(v)+" "+unit
+  }));
+}
+/* ইনপুটে লেখা মানের সঙ্গে চিপের মান মিললে চিপটি হাইলাইট হয় */
+function chipIsSelected(input,value){
+  const typed=input.value.trim();
+  if(value==="")return typed==="";
+  if(!typed)return false;
+  return String(Number(en(typed)))===String(value);
+}
+function renderStepChips(){
+  const presets=getStepPresets($("au").value);
+  $("astepChips").innerHTML=presets.map(p=>`<button type="button" class="chip${chipIsSelected($("astep"),p.v)?" selected":""}" data-v="${p.v}">${esc(p.label)}</button>`).join("");
+  const auto=`<button type="button" class="chip${chipIsSelected($("afirst"),"")?" selected":""}" data-v="">স্বয়ংক্রিয়</button>`;
+  $("afirstChips").innerHTML=auto+presets.map(p=>`<button type="button" class="chip${chipIsSelected($("afirst"),p.v)?" selected":""}" data-v="${p.v}">${esc(p.label)}</button>`).join("");
+}
+/* চিপে ক্লিক করলে ইনপুটে মান বসে এবং বিদ্যমান প্রিভিউ আপডেট হয় */
+function applyChipValue(inputId,value){
+  $(inputId).value=value;
+  $(inputId).dispatchEvent(new Event("input",{bubbles:true}));
+}
+$("acChips").addEventListener("click",event=>{
+  const chip=event.target.closest(".chip");
+  if(!chip)return;
+  $("ac").value=chip.dataset.v||"";
+  renderCategoryChips();
+});
+$("astepChips").addEventListener("click",event=>{
+  const chip=event.target.closest(".chip");
+  if(!chip)return;
+  applyChipValue("astep",chip.dataset.v||"");
+});
+$("afirstChips").addEventListener("click",event=>{
+  const chip=event.target.closest(".chip");
+  if(!chip)return;
+  applyChipValue("afirst",chip.dataset.v||"");
+});
+$("ac").addEventListener("input",renderCategoryChips);
+$("astep").addEventListener("input",renderStepChips);
+$("afirst").addEventListener("input",renderStepChips);
+
+/* স্টক সুইচ: স্পেস নিজে থেকেই কাজ করে, এন্টার দিয়েও বদলানো যায় */
+$("as").addEventListener("keydown",event=>{
+  if(event.key!=="Enter")return;
+  event.preventDefault();
+  $("as").checked=!$("as").checked;
+});
 
 function prev(){$("aprev").innerHTML=pend?`<img src="${esc(pend)}" alt=""><button class="ib" id="arm">ছবি সরান</button>`:""}
 function resetForm(){
@@ -402,7 +576,12 @@ function resetForm(){
   ["an","ac","ap","ad2"].forEach(i=>$(i).value="");
   $("ai").value="";
   $("au").value="পিস";
+  adminUnitClass=unitClass($("au").value);
   $("astep").value="1";
+  $("afirst").value="";
+  updateUnitHints();
+  updateStepPreview();
+  renderCategoryChips();
   $("as").checked=true;
   prev();
   $("aft").textContent="নতুন পণ্য যোগ করুন";
@@ -413,7 +592,30 @@ function resetForm(){
 
 $("acancel").onclick=resetForm;
 $("alist").onclick=e=>{const b=e.target.closest("button");if(!b)return;
-  if(b.dataset.e){const x=P.find(p=>p.id==b.dataset.e);editing=x.id;pend=x.img||"";$("an").value=x.n;$("ac").value=x.c;$("ap").value=x.p;$("au").value=x.u;$("astep").value=String(normalizeStep(x.s));$("ad2").value=x.d||"";$("as").checked=!x.o;prev();$("aft").textContent="সম্পাদনা: "+x.n;$("asave").textContent="পরিবর্তন সংরক্ষণ";$("acancel").hidden=false;$("an").scrollIntoView({block:"center"});return;}
+  if(b.dataset.e){
+    const x=P.find(p=>p.id==b.dataset.e);
+    editing=x.id;
+    pend=x.img||"";
+    $("an").value=x.n;
+    $("ac").value=x.c;
+    $("ap").value=x.p;
+    $("au").value=x.u;
+    adminUnitClass=unitClass(x.u);
+    updateUnitHints();
+    $("astep").value=qtyToInput(normalizeStep(x.s),x.u);
+    $("afirst").value=x.fq>0?qtyToInput(x.fq,x.u):"";
+    updateStepPreview();
+    renderCategoryChips();
+    renderStepChips();
+    $("ad2").value=x.d||"";
+    $("as").checked=!x.o;
+    prev();
+    $("aft").textContent="সম্পাদনা: "+x.n;
+    $("asave").textContent="পরিবর্তন সংরক্ষণ";
+    $("acancel").hidden=false;
+    $("an").scrollIntoView({block:"center"});
+    return;
+  }
   if(b.dataset.x){if(b.dataset.s){(async()=>{const {error}=await sb.from("products").delete().eq("id",b.dataset.x);if(error){alert("মুছতে সমস্যা: "+error.message);return;}P=P.filter(p=>p.id!=b.dataset.x);if(editing==b.dataset.x)resetForm();applyAll();aList();})();}else{b.dataset.s=1;b.textContent="নিশ্চিত? মুছুন";}}
 };
 function shrink(f){return new Promise(res=>{const i=new Image();i.onload=()=>{const s=Math.min(1,1000/Math.max(i.width,i.height)),c=document.createElement("canvas");c.width=Math.round(i.width*s);c.height=Math.round(i.height*s);c.getContext("2d").drawImage(i,0,0,c.width,c.height);c.toBlob(b=>res(b||f),"image/jpeg",.82);};i.onerror=()=>res(f);i.src=URL.createObjectURL(f);});}
@@ -424,7 +626,25 @@ $("asave").onclick=async()=>{
   const n=$("an").value.trim(),c=$("ac").value.trim(),p=parseInt(en($("ap").value),10);
   if(!n||!c||!(p>0)){$("aerr").textContent="নাম, ধরন ও সঠিক দাম দিন।";return;}
   if(!sb||!adminUser){$("aerr").textContent="অ্যাডমিন লগইন/ডেটাবেস সেটআপ সম্পূর্ণ হয়নি।";return;}
-  const old=P.find(x=>x.id===editing),it={name:n,category:c,unit:$("au").value,price:p,step:normalizeStep($("astep").value),description:$("ad2").value.trim(),color:old?old.k:KS[P.length%KS.length],image_url:pend,out_of_stock:!$("as").checked};
+  const unit=$("au").value;
+  const step=parseStepValue(inputToQty($("astep").value,unit));
+  if(step===null){
+    $("aerr").textContent="পরিমাণের ধাপ সঠিক নয়। উদাহরণ: ১০০ (গ্রাম), ০.৫ ইত্যাদি।";
+    return;
+  }
+  let firstQty=null;
+  const firstText=$("afirst").value.trim();
+  if(firstText){
+    const value=parseStepValue(inputToQty(firstText,unit));
+    if(value===null||Math.abs(value/step-Math.round(value/step))>1e-9||value>maxQtyFor({s:step})){
+      $("aerr").textContent="প্রথমবারের পরিমাণ ধাপের গুণিতক হতে হবে।";
+      return;
+    }
+    firstQty=value;
+  }
+  if(isMeasureUnit(unit)&&step>=100&&!window.confirm("ক্রেতা প্রতিবার "+formatQty(step,unit)+" করে কিনতে পারবেন। ঠিক আছে?"))return;
+  const old=P.find(x=>x.id===editing);
+  const it={name:n,category:c,unit,price:p,step,first_qty:firstQty,description:$("ad2").value.trim(),color:old?old.k:KS[P.length%KS.length],image_url:pend,out_of_stock:!$("as").checked};
   $("aerr").textContent="সংরক্ষণ হচ্ছে...";
   const result=old?await sb.from("products").update(it).eq("id",old.id):await sb.from("products").insert(it);
   if(result.error){$("aerr").textContent="সংরক্ষণ হয়নি: "+result.error.message;return;}
