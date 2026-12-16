@@ -514,7 +514,7 @@ Known limitation: Google blocks sign-in inside many in-app browsers (Facebook, I
 - A preview deployment is created for pushed branches.
 - Previews share the production Supabase project and database.
 - No `vercel.json`, environment file, or build configuration is committed; this is a static deployment.
-- `DISCREPANCY:` the owner notes say `main` is live and `alpha` is test, but the repository currently has `master` and `alpha`. `TODO(owner): verify the branch-to-environment mapping in the Vercel project settings and update this document`.
+- `DISCREPANCY:` the repository currently has `master` and `alpha`default and production branch = `alpha`, `master` = old and unused . `TODO(owner): verify the branch-to-environment mapping in the Vercel project settings and update this document`.
 
 ### Google Apps Script and Sheet backup
 

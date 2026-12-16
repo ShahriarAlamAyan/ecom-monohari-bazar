@@ -3,10 +3,16 @@
 <head>
 <meta charset="utf-8">
 <title>মনোহারি বাজার | নিত্যপ্রয়োজনীয় সবকিছু</title>
-<meta name="claude:search" content="মনোহারি দোকানের ওয়েবসাইট। চাল, ডাল, তেল, সাবান, শ্যাম্পু, খাতা, কলম, ঘরের জিনিস, নাস্তা ও শিশুদের পণ্য দেখা, নাম দিয়ে খোঁজা, কার্টে যোগ করা এবং সাইটের অর্ডার শিট পূরণ করে ক্যাশ অন ডেলিভারি অথবা বিকাশ/নগদে অর্ডার করা যায়। মালিক এডমিন প্যানেলে পণ্য যোগ, মুছা, স্টক শেষ চিহ্নিত করা ও ছবি আপলোড করতে পারেন। সবুজাভ নীল ও হলুদ রঙের পরিচ্ছন্ন নকশা।">
+<meta name="description" content="মনোহারি বাজার — মুদি, মসলা, বিস্কুট, সাবান ও ঘরের নিত্যপ্রয়োজনীয় পণ্য অনলাইনে অর্ডার করুন। ক্যাশ অন ডেলিভারি, বিকাশ/নগদে ২% ক্যাশব্যাক।">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="bn_BD">
+<meta property="og:title" content="মনোহারি বাজার | নিত্যপ্রয়োজনীয় সবকিছু">
+<meta property="og:description" content="মনোহারি বাজার — মুদি, মসলা, বিস্কুট, সাবান ও ঘরের নিত্যপ্রয়োজনীয় পণ্য অনলাইনে অর্ডার করুন। ক্যাশ অন ডেলিভারি, বিকাশ/নগদে ২% ক্যাশব্যাক।">
+<meta name="theme-color" content="#16803c">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&family=Caveat:wght@600;700&display=swap" rel="stylesheet">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&display=swap" rel="stylesheet">
 <!-- Styles -->
 <link rel="stylesheet" href="css/styles.css">
 
@@ -129,7 +135,7 @@
     </section>
     <section class="acard">
       <h4>দাম ও একক</h4>
-      <div class="two"><label><span id="apLabel">দাম (তাকা)</span><input id="ap" inputmode="numeric"></label>
+      <div class="two"><label><span id="apLabel">দাম (টাকা)</span><input id="ap" inputmode="numeric"></label>
       <label>একক<select id="au"><option>পিস</option><option>কেজি</option><option>লিটার</option><option>প্যাকেট</option><option>ডজন</option><option>বোতল</option><option>বস্তা</option><option>হালি</option><option>কেস</option></select></label></div>
       <small id="auHint" class="hint"></small>
     </section>
@@ -174,10 +180,13 @@
       <button class="ib" id="orefresh" type="button">রিফ্রেশ করুন</button>
       <button class="ib" id="ocsv" type="button">Export CSV</button>
     </div>
+    <div class="chip-row" id="ofilters" role="group" aria-label="অর্ডার ফিল্টার"></div>
     <div class="err" id="oerr" role="alert"></div>
     <div id="olist"></div>
   </div>
 </div>
+
+<dialog id="loginDialog" class="logindlg" aria-labelledby="loginTitle"><form id="loginForm" novalidate><h3 id="loginTitle">অ্যাডমিন লগইন</h3><label>ইমেইল<input id="loginEmail" type="email" autocomplete="username"></label><label>পাসওয়ার্ড<input id="loginPass" type="password" autocomplete="current-password"></label><label class="chk"><input type="checkbox" id="loginShow">পাসওয়ার্ড দেখান</label><div class="err" id="loginErr" role="alert"></div><button type="submit" class="order" id="loginGo">লগইন</button><button type="button" class="ib" id="loginCancel">বাতিল</button></form></dialog>
 
 <script src="js/script.js"></script>
 </body>

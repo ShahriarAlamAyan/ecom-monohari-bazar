@@ -1,7 +1,5 @@
 :root{--bg:#f6f7f2;--surface:#ffffff;--ink:#182a22;--muted:#66766d;--brand:#174c35;--brand-ink:#ffffff;--gold:#d9a441;--price:#167447;--line:#dfe7df;--err:#c0392b;
 box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0e1a1b;--surface:#162628;--ink:#e8f2f0;--muted:#9bb3b1;--brand:#5fc2c7;--brand-ink:#08262a;--price:#6fd49b;--line:#2a4144;--err:#ff8a7a}}
-:root[data-theme="dark"]{--bg:#0e1a1b;--surface:#162628;--ink:#e8f2f0;--muted:#9bb3b1;--brand:#5fc2c7;--brand-ink:#08262a;--price:#6fd49b;--line:#2a4144;--err:#ff8a7a}
 html{scroll-padding-top:env(safe-area-inset-top,0px);scroll-behavior:smooth}
 *{box-sizing:border-box}
 [hidden]{display:none!important}
@@ -82,15 +80,6 @@ footer{padding:24px 0 40px;color:var(--muted);text-align:center;border-top:1px s
 @media (max-width:760px){.logo{font-size:19px}.ib,.cartbtn{padding:6px 10px;font-size:14px}.grid{grid-template-columns:repeat(2,1fr)}}
 @media (max-width:339px){.grid{grid-template-columns:1fr}}
 
-/* Legacy delivery-area styles retained harmlessly */
-.zone-options{display:grid;grid-template-columns:1fr 1fr;gap:9px}
-.zone-card{display:flex!important;align-items:center;gap:8px!important;border:1px solid #d5d5d5;border-radius:10px;padding:11px 9px!important;background:#fff;cursor:pointer;min-width:0}
-.zone-card:has(input:checked){border:2px solid #16803c;background:#f0faf3}
-.zone-card input{width:auto!important;flex:none}
-.zone-card span{display:grid;line-height:1.35}
-.zone-card strong{font-size:14px}
-.zone-card small{font-size:13px;color:#16803c}
-@media(max-width:360px){.zone-options{grid-template-columns:1fr}}
 /* Cart and checkout readability: white panels with clear black text */
 #drawer,#sheet{background:#ffffff!important;color:#111111!important;color-scheme:light}
 #drawer h2,#drawer .line,#drawer .line span,#drawer .total,#sheet,#sheet h2,#sheet .f,#sheet .f label,#sheet .sum,#sheet .sum div,#sheet .pay label,#sheet .chk{color:#111111!important}
@@ -105,8 +94,6 @@ footer{padding:24px 0 40px;color:var(--muted);text-align:center;border-top:1px s
 
 /* Professional white storefront theme */
 :root{color-scheme:light;--bg:#ffffff;--surface:#ffffff;--ink:#111111;--muted:#626262;--brand:#111111;--brand-ink:#ffffff;--gold:#111111;--price:#111111;--line:#e8e8e8;--err:#c62828}
-@media(prefers-color-scheme:dark){:root{color-scheme:light;--bg:#fff;--surface:#fff;--ink:#111;--muted:#626262;--brand:#111;--brand-ink:#fff;--gold:#111;--price:#111;--line:#e8e8e8}}
-:root[data-theme="dark"]{color-scheme:light;--bg:#fff;--surface:#fff;--ink:#111;--muted:#626262;--brand:#111;--brand-ink:#fff;--gold:#111;--price:#111;--line:#e8e8e8}
 body{background:#fff;color:#111}
 header{box-shadow:0 3px 16px rgba(0,0,0,.045)}
 .logo{color:#111;letter-spacing:-.3px}
@@ -307,3 +294,17 @@ section{padding:34px 0}.grid{gap:16px}.item{border:1px solid #e9e9e9;border-radi
 .sk-img,.sk-line,.sk-btn{background-image:linear-gradient(100deg,#eeeeee 0%,#f7f7f7 50%,#eeeeee 100%);background-size:220% 100%;animation:skeletonShimmer 1.6s ease-in-out infinite}
 @keyframes skeletonShimmer{0%{background-position:120% 0}100%{background-position:-20% 0}}
 @media(prefers-reduced-motion:reduce){.sk-img,.sk-line,.sk-btn{animation:none;background-image:none}}
+
+/* ===== LOGIN DIALOG ===== */
+.logindlg{border:0;border-radius:16px;padding:20px;width:min(380px,92vw);color:#111;background:#fff}
+.logindlg::backdrop{background:rgba(0,0,0,.5)}
+.logindlg form{display:grid;gap:12px}
+.logindlg h3{margin:0;font-size:20px;color:#111}
+.logindlg label{display:grid;gap:4px;font-weight:500;font-size:15px}
+.logindlg input:not([type="checkbox"]){width:100%;height:44px;padding:10px 12px;border:1px solid #ddd;border-radius:10px;background:#fff;color:#111;font:inherit}
+.logindlg .chk{display:flex;flex-direction:row;align-items:center;gap:6px;border:0;border-radius:0;padding:0;background:none;font-size:14px;font-weight:400;cursor:pointer}
+.logindlg .chk input{width:auto;height:auto;min-height:0}
+.logindlg .err{font-size:14px;min-height:1em}
+#loginGo{width:100%;background:#16803c;color:#fff;min-height:48px;border:0;border-radius:12px;font:inherit;font-weight:700;cursor:pointer}
+#loginGo:disabled{opacity:.75;cursor:progress}
+#loginCancel{width:100%;min-height:44px;border:1px solid #ddd;border-radius:12px;background:#fff;color:#111;font:inherit;cursor:pointer}

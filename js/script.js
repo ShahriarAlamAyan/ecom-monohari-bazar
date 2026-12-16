@@ -1,4 +1,3 @@
-const SHOP_WHATSAPP="8801969517099"; // দোকানের হোয়াটসঅ্যাপ নম্বর (৮৮০ সহ)
 const ORDER_BACKUP_SHEET_URL="https://script.google.com/macros/s/AKfycbyu9A_DxA7Edys47SseJBH8Av9NB07lKL0OYrlAqwJEz7Kb1gdb-Rkjd54MlezdP6Bm8w/exec";
 const BASE_DELIVERY=50,DISCOUNT_DELIVERY=30,FREE_DELIVERY_AT=1500,DISCOUNT_AT=1000;
 /* পণ্য শুধু Supabase থেকে আসে—কোনো ডেমো/ফেক তালিকা নেই */
@@ -515,17 +514,74 @@ async function refreshProducts(){
   P=(data||[]).map(x=>({id:x.id,n:x.name,c:x.category,u:x.unit,p:Number(x.price),d:x.description||"",k:x.color||"#216344",img:x.image_url||"",o:!!x.out_of_stock,s:normalizeStep(x.step),fq:Number(x.first_qty)||0}));
   applyAll();
 }
-async function loginAdmin(){
-  if(!configured()){alert("অনলাইন অ্যাডমিন চালু করতে Supabase Project URL ও anon key বসাতে হবে। নিচের সেটআপ নির্দেশনা দেখুন।");return;}
-  if(adminUser){openAdm();return;}
-  const email=prompt("অ্যাডমিন ইমেইল লিখুন:");if(!email)return;
-  const password=prompt("অ্যাডমিন পাসওয়ার্ড লিখুন:");if(!password)return;
-  const {data,error}=await sb.auth.signInWithPassword({email,password});
-  if(error){alert("লগইন হয়নি: "+error.message);return;}
-  const {data:allowed,error:ae}=await sb.from("shop_admins").select("user_id").eq("user_id",data.user.id).maybeSingle();
-  if(ae||!allowed){await sb.auth.signOut();alert("এই অ্যাকাউন্টের অ্যাডমিন অনুমতি নেই।");return;}
-  adminUser=data.user;adminButton();await refreshProducts();openAdm();
+/* Admin login dialog (#loginDialog): credentials are entered in the modal form */
+function openLoginDialog(message){
+  $("loginEmail").value="";
+  $("loginPass").value="";
+  $("loginPass").type="password";
+  $("loginShow").checked=false;
+  $("loginErr").textContent=message||"";
+  $("loginDialog").showModal();
+  $("loginEmail").focus();
 }
+function loginAdmin(){
+  if(adminUser){
+    openAdm();
+    return;
+  }
+  if(!configured()){
+    openLoginDialog("অনলাইন অ্যাডমিন চালু করতে Supabase Project URL ও anon key বসাতে হবে। নিচের সেটআপ নির্দেশনা দেখুন।");
+    return;
+  }
+  openLoginDialog("");
+}
+$("loginForm").addEventListener("submit",async event=>{
+  event.preventDefault();
+  const email=$("loginEmail").value.trim();
+  const password=$("loginPass").value;
+  if(!email||!password){
+    $("loginErr").textContent="ইমেইল ও পাসওয়ার্ড দিন।";
+    return;
+  }
+  $("loginErr").textContent="";
+  const go=$("loginGo");
+  go.disabled=true;
+  go.textContent="লগইন হচ্ছে...";
+  try{
+    const {data,error}=await sb.auth.signInWithPassword({email,password});
+    if(error||!data||!data.user){
+      $("loginErr").textContent="ইমেইল বা পাসওয়ার্ড ঠিক নয়, অথবা অ্যাডমিন অনুমতি নেই।";
+      return;
+    }
+    const {data:allowed,error:ae}=await sb.from("shop_admins").select("user_id").eq("user_id",data.user.id).maybeSingle();
+    if(ae||!allowed){
+      await sb.auth.signOut();
+      $("loginErr").textContent="ইমেইল বা পাসওয়ার্ড ঠিক নয়, অথবা অ্যাডমিন অনুমতি নেই।";
+      return;
+    }
+    $("loginPass").value="";
+    $("loginDialog").close();
+    adminUser=data.user;
+    adminButton();
+    await refreshProducts();
+    openAdm();
+  }catch(e){
+    $("loginErr").textContent="ইমেইল বা পাসওয়ার্ড ঠিক নয়, অথবা অ্যাডমিন অনুমতি নেই।";
+  }finally{
+    go.disabled=false;
+    go.textContent="লগইন";
+  }
+});
+$("loginShow").addEventListener("change",()=>{
+  $("loginPass").type=$("loginShow").checked?"text":"password";
+});
+$("loginCancel").addEventListener("click",()=>{
+  $("loginPass").value="";
+  $("loginDialog").close();
+});
+$("loginDialog").addEventListener("close",()=>{
+  $("loginPass").value="";
+});
 /* ── CUSTOMER GOOGLE AUTH (CHECKOUT) ──────────────────────────
    অতিথি হিসেবে দেখা, খোঁজা, কার্ট ও #sheet—সবই সাইন ইন ছাড়া খোলা।
    শুধু অর্ডার নিশ্চিত করার সময় Google সাইন ইন লাগে। গ্রাহক লগইন
@@ -552,7 +608,11 @@ function cleanOAuthUrl(){
   const keys=["code","error","error_code","error_description"];
   const hasParam=keys.some(key=>params.has(key));
   const hasHash=hash.includes("access_token")||hash.includes("error");
-  if(!hasParam&&!hasHash)return;
+  if(!hasParam&&!hasHash){
+    /* সাইন-ইনের পর পড়ে থাকা খালি "#" ঠিকানা-বার থেকে সরানো হয় */
+    if(hash==="#")history.replaceState(null,"",location.pathname+location.search);
+    return;
+  }
   keys.forEach(key=>params.delete(key));
   const query=params.toString();
   history.replaceState(null,"",window.location.pathname+(query?"?"+query:""));
@@ -886,7 +946,7 @@ $("alist").onclick=e=>{const b=e.target.closest("button");if(!b)return;
     $("an").scrollIntoView({block:"center"});
     return;
   }
-  if(b.dataset.x){if(b.dataset.s){(async()=>{const {error}=await sb.from("products").delete().eq("id",b.dataset.x);if(error){alert("মুছতে সমস্যা: "+error.message);return;}P=P.filter(p=>p.id!=b.dataset.x);if(editing==b.dataset.x)resetForm();applyAll();aList();})();}else{b.dataset.s=1;b.textContent="নিশ্চিত? মুছুন";}}
+  if(b.dataset.x){if(b.dataset.s){(async()=>{const {error}=await sb.from("products").delete().eq("id",b.dataset.x);if(error){$("aerr").textContent="মুছতে সমস্যা: "+error.message;return;}P=P.filter(p=>p.id!=b.dataset.x);if(editing==b.dataset.x)resetForm();applyAll();aList();})();}else{b.dataset.s=1;b.textContent="নিশ্চিত? মুছুন";}}
 };
 function shrink(f){return new Promise(res=>{const i=new Image();i.onload=()=>{const s=Math.min(1,1000/Math.max(i.width,i.height)),c=document.createElement("canvas");c.width=Math.round(i.width*s);c.height=Math.round(i.height*s);c.getContext("2d").drawImage(i,0,0,c.width,c.height);c.toBlob(b=>res(b||f),"image/jpeg",.82);};i.onerror=()=>res(f);i.src=URL.createObjectURL(f);});}
 $("ai").onchange=async()=>{const f=$("ai").files[0];if(!f)return;if(!sb||!adminUser){$("aerr").textContent="আগে Supabase অ্যাডমিন লগইন চালু করুন।";return;}$("aerr").textContent="ছবি আপলোড হচ্ছে...";
@@ -926,7 +986,7 @@ $("apub").onclick=async()=>{await refreshProducts();aList();$("aerr").textConten
 /* ── অর্ডার ব্যবস্থাপনা (এডমিন → অর্ডারসমূহ) ── */
 const ORDER_STATUSES=["Pending","Confirmed","Delivered","Cancelled"];
 const STATUS_BN={Pending:"অপেক্ষমাণ",Confirmed:"নিশ্চিত",Delivered:"ডেলিভারি হয়েছে",Cancelled:"বাতিল"};
-let orders=[],ordersLoading=false;
+let orders=[],ordersLoading=false,orderFilter="Pending";
 function oMsg(t,ok){const e=$("oerr");e.textContent=t;e.className=ok?"err ok":"err"}
 function orderItems(o){
   let v=o.items;
@@ -937,23 +997,63 @@ function orderWhen(o){
   if(!o.created_at)return "";
   try{return new Date(o.created_at).toLocaleString("bn-BD",{timeZone:"Asia/Dhaka",dateStyle:"medium",timeStyle:"short"})}catch(e){return String(o.created_at)}
 }
-async function loadOrders(){
+function orderStatusOf(o){
+  const status=o?o.status:"";
+  return ORDER_STATUSES.includes(status)?status:"Pending";
+}
+function visibleOrders(){
+  if(orderFilter==="all")return orders;
+  return orders.filter(o=>orderStatusOf(o)===orderFilter);
+}
+function pendingOrderCount(){
+  return orders.filter(o=>orderStatusOf(o)==="Pending").length;
+}
+function ordersSelectFocused(){
+  const active=document.activeElement;
+  return !!(active&&active.tagName==="SELECT"&&active.closest&&active.closest("#olist"));
+}
+function renderOrderFilters(){
+  const box=$("ofilters");
+  if(!box)return;
+  const chips=[`<button type="button" class="chip${orderFilter==="all"?" selected":""}" data-f="all">সব (${bn(orders.length)})</button>`];
+  ORDER_STATUSES.forEach(status=>{
+    const count=orders.filter(o=>orderStatusOf(o)===status).length;
+    chips.push(`<button type="button" class="chip${orderFilter===status?" selected":""}" data-f="${status}">${esc(STATUS_BN[status])} (${bn(count)})</button>`);
+  });
+  box.innerHTML=chips.join("");
+}
+function updateOrdersTabLabel(){
+  const pending=pendingOrderCount();
+  $("tabOrders").textContent="অর্ডারসমূহ"+(pending?" ("+bn(pending)+")":"");
+}
+async function loadOrders(options){
+  const silent=!!(options&&options.silent);
   if(!sb||!adminUser){oMsg("আগে অ্যাডমিন লগইন করুন।",false);return}
   if(ordersLoading)return;
-  ordersLoading=true;oMsg("অর্ডার লোড হচ্ছে...",true);
+  ordersLoading=true;
+  if(!silent)oMsg("অর্ডার লোড হচ্ছে...",true);
   try{
-    const {data,error}=await sb.from("orders").select("*").order("created_at",{ascending:false});
+    const {data,error}=await sb.from("orders").select("*").order("created_at",{ascending:false}).limit(200);
     if(error)throw error;
-    orders=data||[];oMsg("",true);
+    orders=data||[];
+    oMsg("",true);
   }catch(e){
     console.error("orders load failed:",e);
     oMsg("অর্ডার লোড হয়নি: "+(e.message||e),false);
-  }finally{ordersLoading=false;oList()}
+  }finally{
+    ordersLoading=false;
+    renderOrderFilters();
+    updateOrdersTabLabel();
+    /* নীরব রিফ্রেশে খোলা status ড্রপডাউন থাকলে তালিকা রিরেন্ডার করা হয় না */
+    if(!silent||!ordersSelectFocused())oList();
+  }
 }
 function oList(){
-  $("olist").innerHTML=orders.length?orders.map(o=>{
+  const list=visibleOrders();
+  $("olist").innerHTML=list.length?list.map(o=>{
     const its=orderItems(o);
     const tel=normalizePhone(o.phone||"");
+    const status=orderStatusOf(o);
     const rows=its.map(i=>`<div><span>${esc(i.name)} × ${esc(formatQty(i.qty,i.unit))}</span><span>${bn(Math.round(Number(i.price)*Number(i.qty)))} টাকা</span></div>`).join("");
     return `<article class="ocard">
       <div class="ohead"><span class="code">${esc(o.order_code||"—")}</span><span class="meta">${esc(orderWhen(o))}</span></div>
@@ -967,23 +1067,45 @@ function oList(){
       </div>
       <div class="meta" style="margin-top:8px">পেমেন্ট: ${esc(o.payment_method||"")}${o.trx_id?" • TrxID: "+esc(o.trx_id):""}${o.delivery_note?"<br>নির্দেশনা: "+esc(o.delivery_note):""}</div>
       <div class="ostatus"><label>স্ট্যাটাস</label>
-        <select data-o="${esc(o.id)}">${ORDER_STATUSES.map(s=>`<option value="${s}"${(o.status||"Pending")===s?" selected":""}>${s} (${STATUS_BN[s]})</option>`).join("")}</select>
+        <select data-o="${esc(o.id)}">${ORDER_STATUSES.map(s=>`<option value="${s}"${status===s?" selected":""}>${esc(STATUS_BN[s])}</option>`).join("")}</select>
         <span class="ays"></span>
       </div>
     </article>`;
-  }).join(""):'<p class="empty">এখনো কোনো অর্ডার নেই।</p>';
+  }).join(""):'<p class="empty">এই তালিকায় কোনো অর্ডার নেই।</p>';
 }
+$("ofilters").addEventListener("click",event=>{
+  const chip=event.target.closest(".chip");
+  if(!chip||!chip.dataset.f)return;
+  orderFilter=chip.dataset.f;
+  renderOrderFilters();
+  oList();
+});
 $("olist").addEventListener("change",async e=>{
   const sel=e.target.closest("select[data-o]");
   if(!sel)return;
   const id=sel.dataset.o,status=sel.value,tag=sel.parentNode.querySelector(".ays");
-  sel.disabled=true;if(tag)tag.textContent="সংরক্ষণ হচ্ছে...";
+  sel.disabled=true;
+  if(tag)tag.textContent="সংরক্ষণ হচ্ছে...";
   const {error}=await sb.from("orders").update({status}).eq("id",id);
   sel.disabled=false;
-  if(error){if(tag)tag.textContent="সংরক্ষণ হয়নি";console.error("status update failed:",error);return}
+  if(error){
+    if(tag)tag.textContent="সংরক্ষণ হয়নি";
+    console.error("status update failed:",error);
+    return;
+  }
   const o=orders.find(x=>String(x.id)===String(id));
   if(o)o.status=status;
-  if(tag){tag.textContent="✓ সংরক্ষিত";setTimeout(()=>{if(tag)tag.textContent=""},1800)}
+  renderOrderFilters();
+  updateOrdersTabLabel();
+  /* বর্তমান ফিল্টারে আর না মিললে কার্ডটি তালিকা থেকে সরে যায় */
+  if(orderFilter!=="all"&&orderFilter!==status){
+    oList();
+    return;
+  }
+  if(tag){
+    tag.textContent="✓ সংরক্ষিত";
+    setTimeout(()=>{if(tag)tag.textContent=""},1800);
+  }
 });
 function csvCell(v){const s=v==null?"":String(v);return '"'+s.replace(/"/g,'""')+'"'}
 function exportOrdersCsv(){
@@ -1008,13 +1130,27 @@ function admTab(which){
   const prod=which!=="orders";
   $("tabProducts").setAttribute("aria-selected",String(prod));
   $("tabOrders").setAttribute("aria-selected",String(!prod));
-  $("admProducts").hidden=!prod;$("admOrders").hidden=prod;
-  if(!prod)loadOrders();
+  $("admProducts").hidden=!prod;
+  $("admOrders").hidden=prod;
+  if(!prod){
+    renderOrderFilters();
+    oList();
+    loadOrders();
+  }
 }
 $("tabProducts").onclick=()=>admTab("products");
 $("tabOrders").onclick=()=>admTab("orders");
 $("orefresh").onclick=()=>loadOrders();
 $("ocsv").onclick=exportOrdersCsv;
+/* প্রতি ৬০ সেকেন্ডে নীরব রিফ্রেশ—শুধু অ্যাডমিন অর্ডার তালিকা সক্রিয় থাকলে */
+setInterval(()=>{
+  if(document.visibilityState!=="visible")return;
+  if(!$("adm").classList.contains("on"))return;
+  if($("admOrders").hidden)return;
+  if(ordersLoading)return;
+  if(ordersSelectFocused())return;
+  loadOrders({silent:true});
+},60000);
 function openAdm(){if(!adminUser){loginAdmin();return;}close_();closeMenu();aList();if(!$("admOrders").hidden)loadOrders();$("ov").classList.add("on");$("adm").classList.add("on");$("adm").setAttribute("aria-hidden","false")}
 function closeAdm(){$("adm").classList.remove("on");$("adm").setAttribute("aria-hidden","true");if(!$("sheet").classList.contains("on"))$("ov").classList.remove("on")}
 $("madm").onclick=loginAdmin;$("ax").onclick=closeAdm;
@@ -1168,4 +1304,6 @@ renderStatusBar();
 renderHeroChips();
 grid();
 render();
+renderOrderFilters();
+updateOrdersTabLabel();
 refreshProducts();
