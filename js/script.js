@@ -369,6 +369,33 @@ function openSheet(){close_();closeMenu();resetSheetView();sum();updateCustomerA
 }
 function closeSheet(){$("sheet").classList.remove("on");$("sheet").setAttribute("aria-hidden","true");if(!$("adm").classList.contains("on"))$("ov").classList.remove("on")}
 $("sheetbtn").onclick=openSheet;$("mos").onclick=openSheet;$("sx").onclick=closeSheet;
+
+/* ===== ORDER HELPERS ===== */
+/* অর্ডার কোড: MB- + ঢাকার তারিখ (yymmdd) + ৪টি random অক্ষর; সংঘর্ষ হলে নতুন কোড */
+const CODE_CHARS="ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+function generateOrderCode(){
+  const parts=new Intl.DateTimeFormat("en-US",{timeZone:"Asia/Dhaka",year:"2-digit",month:"2-digit",day:"2-digit"}).formatToParts(new Date());
+  const value=type=>{
+    const part=parts.find(p=>p.type===type);
+    return part?part.value:"";
+  };
+  const yymmdd=value("year")+value("month")+value("day");
+  const bytes=new Uint8Array(4);
+  crypto.getRandomValues(bytes);
+  let suffix="";
+  bytes.forEach(byte=>{
+    suffix+=CODE_CHARS[byte%CODE_CHARS.length];
+  });
+  return "MB-"+yymmdd+"-"+suffix;
+}
+/* ফোন: বাংলা অঙ্ক→ইংরেজি, স্পেস/হাইফেন বাদ, +88/88 বাদ দিয়ে ১১ সংখ্যার লোকাল রূপ */
+function normalizePhone(text){
+  let value=en(text==null?"":String(text)).replace(/[\s-]/g,"");
+  if(value.startsWith("+88"))value=value.slice(3);
+  else if(value.startsWith("88"))value=value.slice(2);
+  return value;
+}
+
 let submitting=false;
 $("order").onclick=async()=>{
   if(submitting)return;
@@ -380,33 +407,50 @@ $("order").onclick=async()=>{
     focusGoogleSignIn();
     return;
   }
-  const nm=$("nm").value.trim(),ph=$("ph").value.trim(),ad=$("ad").value.trim();
+  const nm=$("nm").value.trim(),ad=$("ad").value.trim();
+  const ph=normalizePhone($("ph").value);
   if(!nm||!ph||!ad){$("err").textContent="নাম, মোবাইল নম্বর ও ঠিকানা দিন।";return}
-  if(!/^(\+?88)?01[3-9]\d{8}$/.test(en(ph).replace(/[\s-]/g,""))){$("err").textContent="সঠিক মোবাইল নম্বর দিন, যেমন ০১৭XXXXXXXX।";return}
+  if(!/^(\+?88)?01[3-9]\d{8}$/.test(ph)){$("err").textContent="সঠিক মোবাইল নম্বর দিন, যেমন ০১৭XXXXXXXX।";return}
   $("err").textContent="";
   const s=sub(),f=deliveryFee(),total=s+f,pay=document.querySelector('input[name="pay"]:checked').value,nt=$("nt").value.trim();
   const isWallet=pay==="বিকাশ"||pay==="নগদ",trxid=$("trxid").value.trim(),paidBefore=$("paidBefore").checked;
   if(isWallet&&(!paidBefore||!trxid)){$("err").textContent="ক্যাশব্যাক পেতে অর্ডার নিশ্চিত করার আগে পেমেন্ট করুন, TrxID দিন এবং নিশ্চিতকরণ বক্সে টিক দিন।";return;}
   const cashback=isWallet&&paidBefore?Math.round(s*0.02):0;
-  const bdHour=Number(new Intl.DateTimeFormat("en-US",{timeZone:"Asia/Dhaka",hour:"2-digit",hourCycle:"h23"}).format(new Date()));
-  if(bdHour>=21&&!window.confirm("আমাদের অনলাইন শপ রাত ৯টার পর বন্ধ হয়ে যায়। তাই আপনার অর্ডারটি আমরা আগামীকাল সকাল ৮টা থেকে ৯টার মধ্যে পৌঁছে দেব, ইনশাআল্লাহ। এই ডেলিভারি সময়ে আপনার সম্মতি থাকলে OK চাপ দিয়ে অর্ডার কনফার্ম করুন।")){
+  /* দোকান বন্ধ থাকলে (রাত ৯টার পর বা সকাল ৮টার আগে) ডেলিভারি সময়ের সম্মতি নেওয়া হয় */
+  const bdHour=getBangladeshHour();
+  let afterHoursMsg="";
+  if(bdHour>=21){
+    afterHoursMsg="আমাদের অনলাইন শপ রাত ৯টার পর বন্ধ হয়ে যায়। তাই আপনার অর্ডারটি আমরা আগামীকাল সকাল ৮টা থেকে ৯টার মধ্যে পৌঁছে দেব, ইনশাআল্লাহ। এই ডেলিভারি সময়ে আপনার সম্মতি থাকলে OK চাপ দিয়ে অর্ডার কনফার্ম করুন।";
+  }else if(bdHour<8){
+    afterHoursMsg="আমাদের দোকান এখন বন্ধ। আপনার অর্ডারটি আজ সকাল ৮টা থেকে ৯টার মধ্যে পৌঁছে দেওয়া হবে, ইনশাআল্লাহ। এই ডেলিভারি সময়ে সম্মতি থাকলে OK চাপুন।";
+  }
+  if(afterHoursMsg&&!window.confirm(afterHoursMsg)){
     $("err").textContent="আপনি ডেলিভারির সময়ে সম্মতি দেননি। অর্ডারটি পাঠানো হয়নি।";
     return;
   }
   /* অর্ডার তৈরি */
   const items=ids.map(id=>{const x=P.find(p=>p.id==id);return {id:x.id,name:x.n,qty:cart[id],price:x.p,unit:x.u}});
   const itemsSummaryText=items.map(i=>`${i.name} × ${formatQty(i.qty,i.unit)} = ${Math.round(Number(i.price)*Number(i.qty))} টাকা`).join("; ");
-  const order_code="MB-"+Math.floor(1000+Math.random()*9000);
+  let order_code=generateOrderCode();
   const btn=$("order");
   submitting=true;btn.disabled=true;btn.textContent="অর্ডার পাঠানো হচ্ছে...";
   const fail=msg=>{submitting=false;btn.disabled=false;btn.textContent="অর্ডার নিশ্চিত করুন";$("err").textContent=msg};
   if(!sb){fail("অর্ডার সার্ভারে পাঠানো যাচ্ছে না। একটু পরে আবার চেষ্টা করুন অথবা দোকানে ফোন করুন।");return;}
-  const {error}=await sb.from("orders").insert([{
-    order_code,customer_name:nm,phone:ph,address:ad,items,
-    subtotal:s,delivery_fee:f,cashback,total,payment_method:pay,trx_id:trxid,delivery_note:nt,status:"Pending"
-  }]);
-  if(error){
-    console.error("order insert failed:",error);
+  /* order_code UNIQUE; একই কোড থাকলে (23505) নতুন কোড নিয়ে সর্বোচ্চ ৩ বার চেষ্টা */
+  let insertError=null;
+  for(let attempt=0;attempt<3;attempt++){
+    if(attempt>0)order_code=generateOrderCode();
+    const result=await sb.from("orders").insert([{
+      order_code,customer_name:nm,phone:ph,address:ad,items,
+      subtotal:s,delivery_fee:f,cashback,total,payment_method:pay,trx_id:trxid,delivery_note:nt,status:"Pending",
+      user_id:customerUser.id,customer_email:customerUser.email||""
+    }]);
+    insertError=result.error||null;
+    if(!insertError)break;
+    if(insertError.code!=="23505")break;
+  }
+  if(insertError){
+    console.error("order insert failed:",insertError);
     fail("অর্ডার পাঠানো যায়নি। ইন্টারনেট সংযোগ দেখে আবার চেষ্টা করুন।");
     return;
   }
@@ -432,7 +476,7 @@ $("order").onclick=async()=>{
 /* অর্ডার নিশ্চিত হওয়ার পর দেখানো স্ক্রিন */
 function showOrderDone(o){
   $("doneSummary").innerHTML=`<div><span>অর্ডার নম্বর</span><span class="code">${esc(o.code)}</span></div>
-    <div><span>মোবাইল নম্বর</span><span>${esc(o.phone)}</span></div>
+    <div><span>মোবাইল নম্বর</span><span>${esc(bn(o.phone))}</span></div>
     <div style="font-weight:700"><span>মোট পরিশোধযোগ্য</span><span>${bn(o.total)} টাকা</span></div>`;
   $("checkoutBody").hidden=true;$("orderDone").hidden=false;
   $("shtitle").textContent="অর্ডার নিশ্চিত";
@@ -503,11 +547,15 @@ function oauthErrorInUrl(){
 let oauthErrorPending=oauthErrorInUrl();
 /* সেশন পাওয়া গেলে ঠিকানা-বার থেকে OAuth-এর অস্থায়ী অংশ মুছে ফেলা হয় */
 function cleanOAuthUrl(){
+  const params=new URLSearchParams(window.location.search||"");
   const hash=window.location.hash||"";
-  const search=window.location.search||"";
-  if(hash.includes("access_token")||hash.includes("error")||search.includes("code=")||search.includes("error")){
-    history.replaceState(null,"",window.location.pathname+window.location.search);
-  }
+  const keys=["code","error","error_code","error_description"];
+  const hasParam=keys.some(key=>params.has(key));
+  const hasHash=hash.includes("access_token")||hash.includes("error");
+  if(!hasParam&&!hasHash)return;
+  keys.forEach(key=>params.delete(key));
+  const query=params.toString();
+  history.replaceState(null,"",window.location.pathname+(query?"?"+query:""));
 }
 function customerName(user){
   const meta=(user&&user.user_metadata)||{};
@@ -905,10 +953,11 @@ async function loadOrders(){
 function oList(){
   $("olist").innerHTML=orders.length?orders.map(o=>{
     const its=orderItems(o);
+    const tel=normalizePhone(o.phone||"");
     const rows=its.map(i=>`<div><span>${esc(i.name)} × ${esc(formatQty(i.qty,i.unit))}</span><span>${bn(Math.round(Number(i.price)*Number(i.qty)))} টাকা</span></div>`).join("");
     return `<article class="ocard">
       <div class="ohead"><span class="code">${esc(o.order_code||"—")}</span><span class="meta">${esc(orderWhen(o))}</span></div>
-      <div class="meta"><strong>${esc(o.customer_name||"")}</strong> • <a href="tel:${esc(o.phone||"")}" style="color:inherit">${esc(o.phone||"")}</a><br>${esc(o.address||"")}</div>
+      <div class="meta"><strong>${esc(o.customer_name||"")}</strong> • <a href="tel:${esc(tel)}" style="color:inherit">${esc(o.phone||"")}</a>${o.customer_email?"<br>"+esc(o.customer_email):""}<br>${esc(o.address||"")}</div>
       ${rows?`<div class="oitems">${rows}</div>`:""}
       <div class="oitems">
         <div><span>পণ্যের মোট</span><span>${bn(Number(o.subtotal)||0)} টাকা</span></div>
@@ -939,13 +988,13 @@ $("olist").addEventListener("change",async e=>{
 function csvCell(v){const s=v==null?"":String(v);return '"'+s.replace(/"/g,'""')+'"'}
 function exportOrdersCsv(){
   if(!orders.length){oMsg("এক্সপোর্ট করার মতো অর্ডার নেই।",false);return}
-  const head=["Order Code","Created At","Customer","Phone","Address","Items","Subtotal","Delivery Fee","Cashback","Total","Payment","TrxID","Note","Status"];
+  const head=["Order Code","Created At","Customer","Phone","Email","Address","Items","Subtotal","Delivery Fee","Cashback","Total","Payment","TrxID","Note","Status"];
   const rows=[head.map(csvCell).join(",")];
   orders.forEach(o=>{
     const its=orderItems(o).map(i=>`${i.name} x ${formatQty(i.qty,i.unit)} = ${Math.round(Number(i.price)*Number(i.qty))}`).join(" | ");
     let when="";
     try{when=o.created_at?new Date(o.created_at).toLocaleString("en-GB",{timeZone:"Asia/Dhaka"}):""}catch(e){when=o.created_at||""}
-    rows.push([o.order_code,when,o.customer_name,o.phone,o.address,its,o.subtotal,o.delivery_fee,o.cashback,o.total,o.payment_method,o.trx_id,o.delivery_note,o.status].map(csvCell).join(","));
+    rows.push([o.order_code,when,o.customer_name,o.phone,o.customer_email,o.address,its,o.subtotal,o.delivery_fee,o.cashback,o.total,o.payment_method,o.trx_id,o.delivery_note,o.status].map(csvCell).join(","));
   });
   const blob=new Blob(["\ufeff"+rows.join("\r\n")],{type:"text/csv;charset=utf-8"});
   const a=document.createElement("a");
