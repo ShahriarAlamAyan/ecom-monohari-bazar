@@ -294,3 +294,16 @@ section{padding:34px 0}.grid{gap:16px}.item{border:1px solid #e9e9e9;border-radi
 .auth-note[hidden],.auth-btn[hidden],.auth-user[hidden]{display:none}
 @media(prefers-reduced-motion:reduce){.auth-btn.attention{animation:none}}
 @media(max-width:380px){.auth-box{padding:10px 12px}.auth-out{padding:6px 10px;font-size:13px}}
+
+/* ===== LOADING SKELETON ===== */
+/* পণ্য লোড হওয়ার সময় দেখানো ভুয়া কার্ড; আকার আসল কার্ডের মতোই থাকে */
+.item.skeleton{pointer-events:none;box-shadow:none}
+.sk-img{height:158px;background:#eee}
+.sk-line{height:14px;border-radius:6px;background:#eee;margin:8px 0}
+.sk-line.w70{width:70%}
+.sk-line.w40{width:40%}
+.sk-btn{height:44px;border-radius:10px;background:#eee;margin-top:10px}
+/* হালকা, ধীর শিমার */
+.sk-img,.sk-line,.sk-btn{background-image:linear-gradient(100deg,#eeeeee 0%,#f7f7f7 50%,#eeeeee 100%);background-size:220% 100%;animation:skeletonShimmer 1.6s ease-in-out infinite}
+@keyframes skeletonShimmer{0%{background-position:120% 0}100%{background-position:-20% 0}}
+@media(prefers-reduced-motion:reduce){.sk-img,.sk-line,.sk-btn{animation:none;background-image:none}}

@@ -1,0 +1,375 @@
+diff --git a/css/styles.css b/css/styles.css
+index 638d6b8..936cbff 100644
+--- a/css/styles.css
++++ b/css/styles.css
+@@ -294,3 +294,16 @@ section{padding:34px 0}.grid{gap:16px}.item{border:1px solid #e9e9e9;border-radi
+ .auth-note[hidden],.auth-btn[hidden],.auth-user[hidden]{display:none}
+ @media(prefers-reduced-motion:reduce){.auth-btn.attention{animation:none}}
+ @media(max-width:380px){.auth-box{padding:10px 12px}.auth-out{padding:6px 10px;font-size:13px}}
++
++/* ===== LOADING SKELETON ===== */
++/* পণ্য লোড হওয়ার সময় দেখানো ভুয়া কার্ড; আকার আসল কার্ডের মতোই থাকে */
++.item.skeleton{pointer-events:none;box-shadow:none}
++.sk-img{height:158px;background:#eee}
++.sk-line{height:14px;border-radius:6px;background:#eee;margin:8px 0}
++.sk-line.w70{width:70%}
++.sk-line.w40{width:40%}
++.sk-btn{height:44px;border-radius:10px;background:#eee;margin-top:10px}
++/* হালকা, ধীর শিমার */
++.sk-img,.sk-line,.sk-btn{background-image:linear-gradient(100deg,#eeeeee 0%,#f7f7f7 50%,#eeeeee 100%);background-size:220% 100%;animation:skeletonShimmer 1.6s ease-in-out infinite}
++@keyframes skeletonShimmer{0%{background-position:120% 0}100%{background-position:-20% 0}}
++@media(prefers-reduced-motion:reduce){.sk-img,.sk-line,.sk-btn{animation:none;background-image:none}}
+diff --git a/index.html b/index.html
+index 59b26c1..204bccd 100644
+--- a/index.html
++++ b/index.html
+@@ -65,7 +65,6 @@
+ <button class="floating-cart" id="floatingCart" type="button" aria-label="কার্ট খুলুন">🛒 <span>কার্ট</span> <b id="floatCnt">০</b></button>
+ <p class="sr-only" id="live" aria-live="polite"></p>
+ <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+-<script type="application/json" id="data"></script>
+ 
+ <aside class="drawer" id="drawer" aria-label="কার্ট" aria-hidden="true">
+   <div class="dh"><h2>আপনার কার্ট</h2><button class="x" id="close" aria-label="কার্ট বন্ধ করুন">×</button></div>
+diff --git a/js/script.js b/js/script.js
+index 89bbebf..b61141b 100644
+--- a/js/script.js
++++ b/js/script.js
+@@ -1,27 +1,9 @@
+ const SHOP_WHATSAPP="8801969517099"; // দোকানের হোয়াটসঅ্যাপ নম্বর (৮৮০ সহ)
+ const ORDER_BACKUP_SHEET_URL="https://script.google.com/macros/s/AKfycbyu9A_DxA7Edys47SseJBH8Av9NB07lKL0OYrlAqwJEz7Kb1gdb-Rkjd54MlezdP6Bm8w/exec";
+ const BASE_DELIVERY=50,DISCOUNT_DELIVERY=30,FREE_DELIVERY_AT=1500,DISCOUNT_AT=1000;
+-let P=[
+- {id:1,n:"মিনিকেট চাল",c:"মুদি",u:"কেজি",p:78,d:"পরিষ্কার, ঝরঝরে রান্নার চাল।",k:"#0e5a5f"},
+- {id:2,n:"মসুর ডাল",c:"মুদি",u:"কেজি",p:130,d:"দেশি মসুর, বাছাই করা।",k:"#a0522d"},
+- {id:3,n:"সয়াবিন তেল",c:"মুদি",u:"লিটার",p:190,d:"রান্নার পরিশোধিত তেল।",k:"#b8860b"},
+- {id:4,n:"চিনি",c:"মুদি",u:"কেজি",p:135,d:"সাদা দানাদার চিনি।",k:"#5d6f8a"},
+- {id:5,n:"আটা",c:"মুদি",u:"কেজি",p:60,d:"রুটি-পরোটার জন্য।",k:"#8a6d3b"},
+- {id:6,n:"লবণ",c:"মুদি",u:"কেজি",p:45,d:"আয়োডিনযুক্ত।",k:"#3f7f7a"},
+- {id:7,n:"গায়ে মাখার সাবান",c:"প্রসাধনী",u:"পিস",p:45,d:"সুগন্ধি, নরম সাবান।",k:"#8a3b6e"},
+- {id:8,n:"শ্যাম্পু",c:"প্রসাধনী",u:"বোতল",p:220,d:"৩৪০ মিলি।",k:"#2e6f9e"},
+- {id:9,n:"টুথপেস্ট",c:"প্রসাধনী",u:"পিস",p:120,d:"ফ্লোরাইডযুক্ত।",k:"#3d8f5a"},
+- {id:10,n:"অ্যাক্সারসাইজ খাতা",c:"স্টেশনারি",u:"পিস",p:60,d:"১৬০ পৃষ্ঠা, রুলটানা।",k:"#7a1f3d"},
+- {id:11,n:"বলপেন",c:"স্টেশনারি",u:"ডজন",p:120,d:"নীল কালির বলপেন।",k:"#2f4f9e"},
+- {id:12,n:"কাপড় কাচার পাউডার",c:"ঘরের জিনিস",u:"প্যাকেট",p:150,d:"১ কেজির প্যাকেট।",k:"#0e7a9e"},
+- {id:13,n:"মোমবাতি",c:"ঘরের জিনিস",u:"প্যাকেট",p:40,d:"৬টির প্যাকেট।",k:"#c58a1c"},
+- {id:14,n:"চা পাতা",c:"পানীয় ও নাস্তা",u:"প্যাকেট",p:220,d:"৪০০ গ্রাম, কড়া লিকার।",k:"#6b3e26"},
+- {id:15,n:"বিস্কুট",c:"পানীয় ও নাস্তা",u:"প্যাকেট",p:30,d:"মচমচে, দুধের স্বাদ।",k:"#c0562b"},
+- {id:16,n:"নুডলস",c:"পানীয় ও নাস্তা",u:"প্যাকেট",p:25,d:"২ মিনিটে তৈরি।",k:"#d9822b"},
+- {id:17,n:"শিশুর ডায়াপার",c:"শিশুদের জিনিস",u:"প্যাকেট",p:650,d:"মাঝারি আকার, ৩০টি।",k:"#e07a9a"},
+- {id:18,n:"বেবি পাউডার",c:"শিশুদের জিনিস",u:"বোতল",p:180,d:"২০০ গ্রাম।",k:"#6aa6c9"}
+-];
+-try{const s=JSON.parse(document.getElementById("data").textContent);if(s&&Array.isArray(s.items))P=s.items}catch(e){}
++/* পণ্য শুধু Supabase থেকে আসে—কোনো ডেমো/ফেক তালিকা নেই */
++let P=[];
++let productsState="loading";
+ const $=id=>document.getElementById(id);
+ const bn=n=>String(n).replace(/\d/g,d=>"০১২৩৪৫৬৭৮৯"[d]);
+ const en=s=>String(s).replace(/[০-৯]/g,d=>"০১২৩৪৫৬৭৮৯".indexOf(d));
+@@ -111,7 +93,51 @@ function formatQty(qty,unit){
+ 
+ const cats=()=>[...new Set(P.map(x=>x.c))];
+ const KS=["#0e5a5f","#a0522d","#8a3b6e","#2e6f9e","#7a1f3d","#3d8f5a","#c58a1c","#5d6f8a"];
+-let q="",cart={};
++/* ===== BROWSER STORAGE ===== */
++/* ব্রাউজারের private mode বা blocked storage-এও সাইট চলবে—সব কাজ try/catch-এর ভিতরে,
++   কখনো throw করবে না। */
++const CART_KEY="mb_cart_v1";
++const RESUME_KEY="mb_resume_v1";
++const RESUME_MAX_AGE=15*60*1000;
++function readStore(key){
++  try{
++    const raw=window.localStorage.getItem(key);
++    if(!raw)return null;
++    return JSON.parse(raw);
++  }catch(e){
++    return null;
++  }
++}
++function writeStore(key,value){
++  try{
++    window.localStorage.setItem(key,JSON.stringify(value));
++  }catch(e){}
++}
++function clearStore(key){
++  try{
++    window.localStorage.removeItem(key);
++  }catch(e){}
++}
++/* সংরক্ষিত কার্ট যাচাই: শুধু সংখ্যা আইডি, মান ০-এর বেশি ও MAX_QTY-এর মধ্যে, সর্বোচ্চ ১০০টি */
++function loadCart(){
++  const saved=readStore(CART_KEY);
++  const out={};
++  if(!saved||typeof saved!=="object")return out;
++  for(const key of Object.keys(saved).slice(0,100)){
++    if(!/^\d+$/.test(key))continue;
++    const value=Number(saved[key]);
++    if(!Number.isFinite(value))continue;
++    if(value<=0||value>MAX_QTY)continue;
++    out[key]=value;
++  }
++  return out;
++}
++function saveCart(){
++  writeStore(CART_KEY,cart);
++}
++
++let q="",cart=loadCart();
++let resumePending=!!readStore(RESUME_KEY);
+ 
+ /* একই ফিল্টার নিয়ম গ্রিড ও ফলাফল বার—দুই জায়গায় ব্যবহার হয় */
+ function visibleProducts(){
+@@ -123,13 +149,25 @@ function visibleProducts(){
+   });
+ }
+ function grid(){
++  if(productsState==="loading"){
++    $("grid").innerHTML=Array.from({length:8},()=>'<article class="item skeleton" aria-hidden="true"><div class="sk-img"></div><div class="body"><div class="sk-line w70"></div><div class="sk-line w40"></div><div class="sk-btn"></div></div></article>').join("");
++    return;
++  }
++  if(productsState==="error"){
++    $("grid").innerHTML='<div class="empty"><p>পণ্য লোড করা যায়নি। ইন্টারনেট সংযোগ দেখে আবার চেষ্টা করুন।</p><button type="button" id="retryProducts" class="ib">আবার চেষ্টা করুন</button></div>';
++    return;
++  }
+   const L=visibleProducts();
+-  $("grid").innerHTML=L.length?L.map(x=>`
++  if(!L.length){
++    $("grid").innerHTML=q.trim()?'<p class="empty">এই নামে কোনো পণ্য পাওয়া যায়নি।</p>':'<p class="empty">এখনো কোনো পণ্য যোগ করা হয়নি।</p>';
++    return;
++  }
++  $("grid").innerHTML=L.map(x=>`
+   <article class="item" data-id="${x.id}"><div class="swatch${x.img?" has":""}" style="background:${esc(x.k)}">${x.img?`<img src="${esc(x.img)}" alt="${esc(x.n)}" loading="lazy">`:esc(x.n[0])}</div>
+   <div class="body"><h3>${esc(x.n)}</h3><small>${esc(x.d||x.c)}</small>
+   <div class="price">${bn(x.p)} টাকা<small> / ${esc(x.u)}</small></div>
+   <div class="incart" data-incart>${cardInCartHTML(x)}</div>
+-  <div class="ctl" data-ctl>${cardControlHTML(x)}</div></div></article>`).join(""):'<p class="empty">এই নামে কোনো পণ্য পাওয়া যায়নি।</p>';
++  <div class="ctl" data-ctl>${cardControlHTML(x)}</div></div></article>`).join("");
+ }
+ /* কার্ডের কন্ট্রোল ও ইন-কার্ট লেখা; গ্রিড রিরেন্ডার ছাড়াই শুধু কার্ডটি আপডেট হয় */
+ function cardInCartHTML(product){
+@@ -160,6 +198,13 @@ function refreshAllCardControls(){
+ }
+ /* #grid-এ একবারই ডেলিগেটেড লিসেনার; প্রতি রেন্ডারে নতুন হ্যান্ডলার বসে না */
+ $("grid").addEventListener("click",event=>{
++  /* পণ্য লোড ব্যর্থ হলে দেখানো "আবার চেষ্টা করুন" বাটন—আগে এটিই দেখতে হয় */
++  if(event.target.closest("#retryProducts")){
++    productsState="loading";
++    grid();
++    refreshProducts();
++    return;
++  }
+   const button=event.target.closest("button[data-act]");
+   if(!button)return;
+   const card=button.closest(".item");
+@@ -232,6 +277,7 @@ function add(id,delta){
+   }
+   render();
+   refreshCardControl(id);
++  saveCart();
+ }
+ function sub(){
+   return Object.keys(cart).reduce((total,id)=>{
+@@ -241,14 +287,18 @@ function sub(){
+ }
+ function render(){
+   const ids=Object.keys(cart);
+-  $("lines").innerHTML=ids.length?ids.map(id=>{
++  /* যে পণ্য এখনো লোড হয়নি (সংরক্ষিত কার্ট) তার আইডি বাদ যায়, কোনো error নয় */
++  const lines=ids.map(id=>{
+     const product=P.find(p=>p.id==id);
++    if(!product)return "";
+     const qty=cart[id];
+     const step=normalizeStep(product.s);
+     const total=lineTotal(product,qty);
+     return `<div class="line"><div><strong>${esc(product.n)}</strong><br><small>${bn(product.p)} টাকা / ${esc(product.u)}</small><br><b class="lt">${bn(total)} টাকা</b></div>
+     <div class="qty"><button type="button" data-id="${id}" data-d="${-step}" aria-label="${STR.decrease}">−</button><span>${esc(formatQty(qty,product.u))}</span><button type="button" data-id="${id}" data-d="${step}" aria-label="${STR.increase}">+</button></div></div>`;
+-  }).join(""):'<div class="empty">কার্ট এখনো খালি। পণ্য যোগ করুন।</div>';
++  }).join("");
++  const placeholder=productsState==="loading"?"পণ্য লোড হচ্ছে…":"কার্ট এখনো খালি। পণ্য যোগ করুন।";
++  $("lines").innerHTML=lines||`<div class="empty">${placeholder}</div>`;
+   $("total").textContent=bn(sub())+" টাকা";
+   $("cnt").textContent=bn(ids.length);
+   if($("floatCnt"))$("floatCnt").textContent=bn(ids.length);
+@@ -302,19 +352,27 @@ function sum(){
+   const ids=Object.keys(cart),s=sub(),f=deliveryFee(),total=s+f;
+   const lines=ids.map(id=>{
+     const product=P.find(p=>p.id==id);
++    if(!product)return "";
+     return `<div><span>${esc(product.n)} × ${esc(formatQty(cart[id],product.u))}</span><span>${bn(lineTotal(product,cart[id]))} টাকা</span></div>`;
+   }).join("");
+-  $("sum").innerHTML=ids.length?lines+`<div><span>পণ্যের মোট</span><span>${bn(s)} টাকা</span></div><div><span>ডেলিভারি চার্জ</span><span>${f===0?"বিনামূল্যে":bn(f)+" টাকা"}</span></div><div><span>ডেলিভারি সাশ্রয়</span><span>${bn(BASE_DELIVERY-f)} টাকা</span></div><div style="font-weight:700"><span>সর্বমোট</span><span>${bn(total)} টাকা</span></div>`:"কার্ট খালি। আগে পণ্য যোগ করুন।";
++  $("sum").innerHTML=lines?lines+`<div><span>পণ্যের মোট</span><span>${bn(s)} টাকা</span></div><div><span>ডেলিভারি চার্জ</span><span>${f===0?"বিনামূল্যে":bn(f)+" টাকা"}</span></div><div><span>ডেলিভারি সাশ্রয়</span><span>${bn(BASE_DELIVERY-f)} টাকা</span></div><div style="font-weight:700"><span>সর্বমোট</span><span>${bn(total)} টাকা</span></div>`:"কার্ট খালি। আগে পণ্য যোগ করুন।";
+   updateDeliveryProgress();
+ }
+ 
+ function openSheet(){close_();closeMenu();resetSheetView();sum();updateCustomerAuthBox();
+-  $("ov").classList.add("on");$("sheet").classList.add("on");$("sheet").setAttribute("aria-hidden","false")}
++  $("ov").classList.add("on");$("sheet").classList.add("on");$("sheet").setAttribute("aria-hidden","false");
++  /* Google থেকে ফেরার URL-এ ত্রুটি থাকলে শিট খোলার সময় একবার দেখানো হয় */
++  if(oauthErrorPending){
++    oauthErrorPending=false;
++    $("err").textContent=AUTH_FAIL_TEXT;
++  }
++}
+ function closeSheet(){$("sheet").classList.remove("on");$("sheet").setAttribute("aria-hidden","true");if(!$("adm").classList.contains("on"))$("ov").classList.remove("on")}
+ $("sheetbtn").onclick=openSheet;$("mos").onclick=openSheet;$("sx").onclick=closeSheet;
+ let submitting=false;
+ $("order").onclick=async()=>{
+   if(submitting)return;
++  if(productsState!=="ready"){$("err").textContent="পণ্য লোড হচ্ছে, একটু অপেক্ষা করুন।";return;}
+   const ids=Object.keys(cart);
+   if(!ids.length){$("err").textContent="আগে কার্টে পণ্য যোগ করুন।";return}
+   if(!customerUser){
+@@ -360,6 +418,9 @@ $("order").onclick=async()=>{
+   }).catch(()=>{});
+   /* সফল: কার্ট ও ফর্ম খালি করে কনফার্মেশন দেখান */
+   cart={};render();refreshAllCardControls();
++  saveCart();
++  clearStore(RESUME_KEY);
++  resumePending=false;
+   $("nm").value="";$("ph").value="";$("ad").value="";$("nt").value="";$("trxid").value="";
+   $("paidBefore").checked=false;$("advancePaymentFields").hidden=true;
+   document.querySelector('input[name="pay"]').checked=true;
+@@ -391,9 +452,22 @@ const configured=()=>SUPABASE_URL.startsWith("https://")&&!SUPABASE_URL.includes
+ if(configured()&&window.supabase) sb=window.supabase.createClient(SUPABASE_URL,SUPABASE_ANON_KEY);
+ function adminButton(){ $("madm").textContent=adminUser?"এডমিন প্যানেল":"এডমিন লগইন"; }
+ async function refreshProducts(){
+-  if(!sb)return;
++  if(!sb){
++    productsState="error";
++    grid();
++    return;
++  }
+   const {data,error}=await sb.from("products").select("*").order("id");
+-  if(error){console.error(error);return;}
++  if(error){
++    console.error(error);
++    /* পুরোনো পণ্য থাকলে সেগুলোই দেখানো থাকে; না থাকলে ত্রুটি-অবস্থা */
++    if(!P.length){
++      productsState="error";
++      grid();
++    }
++    return;
++  }
++  productsState="ready";
+   P=(data||[]).map(x=>({id:x.id,n:x.name,c:x.category,u:x.unit,p:Number(x.price),d:x.description||"",k:x.color||"#216344",img:x.image_url||"",o:!!x.out_of_stock,s:normalizeStep(x.step),fq:Number(x.first_qty)||0}));
+   applyAll();
+ }
+@@ -413,6 +487,28 @@ async function loginAdmin(){
+    শুধু অর্ডার নিশ্চিত করার সময় Google সাইন ইন লাগে। গ্রাহক লগইন
+    কখনো #adm অ্যাক্সেস দেয় না—সেটি শুধু shop_admins + adminUser দিয়েই হয়। */
+ let customerUser=null;
++/* সাইন-ইন ফেরার মেসেজ এক জায়গায়, যাতে লেখা বদলে না যায় */
++const AUTH_OK_TEXT="সাইন ইন সম্পন্ন। এবার অর্ডার নিশ্চিত করুন।";
++const AUTH_FAIL_TEXT="সাইন ইন সম্পন্ন হয়নি। আবার চেষ্টা করুন।";
++/* Google থেকে ফেরার URL-এ error / error_description আছে কি না */
++function oauthErrorInUrl(){
++  try{
++    const query=new URLSearchParams(window.location.search||"");
++    const hash=new URLSearchParams((window.location.hash||"").replace(/^#/,""));
++    return query.has("error")||query.has("error_description")||hash.has("error")||hash.has("error_description");
++  }catch(e){
++    return false;
++  }
++}
++let oauthErrorPending=oauthErrorInUrl();
++/* সেশন পাওয়া গেলে ঠিকানা-বার থেকে OAuth-এর অস্থায়ী অংশ মুছে ফেলা হয় */
++function cleanOAuthUrl(){
++  const hash=window.location.hash||"";
++  const search=window.location.search||"";
++  if(hash.includes("access_token")||hash.includes("error")||search.includes("code=")||search.includes("error")){
++    history.replaceState(null,"",window.location.pathname+window.location.search);
++  }
++}
+ function customerName(user){
+   const meta=(user&&user.user_metadata)||{};
+   return meta.full_name||meta.name||(user&&user.email)||"";
+@@ -433,7 +529,14 @@ function updateCustomerAuthBox(){
+     $("custName").textContent="";$("custEmail").textContent="";
+   }
+ }
+-function setCustomerUser(user){customerUser=user||null;updateCustomerAuthBox();}
++function setCustomerUser(user){
++  customerUser=user||null;
++  updateCustomerAuthBox();
++  /* সেশন দেরিতে এলে খোলা শিটের ব্যর্থ বার্তাটি সফল বার্তায় বদলে যায় */
++  if(customerUser&&$("sheet").classList.contains("on")&&$("err").textContent===AUTH_FAIL_TEXT){
++    $("err").textContent=AUTH_OK_TEXT;
++  }
++}
+ /* অর্ডার গেটে সাইন-ইন বাটনটি সাময়িকভাবে হাইলাইট ও ফোকাস করা হয় */
+ function focusGoogleSignIn(){
+   const btn=$("googleSignIn");
+@@ -446,6 +549,9 @@ function focusGoogleSignIn(){
+ if($("googleSignIn"))$("googleSignIn").onclick=async()=>{
+   const btn=$("googleSignIn");
+   if(!sb){$("err").textContent="Google সাইন ইন এখন পাওয়া যাচ্ছে না। একটু পরে আবার চেষ্টা করুন।";return;}
++  /* Google-এ যাওয়ার আগে ফর্ম ও পেমেন্ট পছন্দ সংরক্ষণ; TrxID কখনো সংরক্ষণ হয় না */
++  const payChoice=document.querySelector('input[name="pay"]:checked');
++  writeStore(RESUME_KEY,{ts:Date.now(),name:$("nm").value,phone:$("ph").value,address:$("ad").value,note:$("nt").value,pay:payChoice?payChoice.value:""});
+   const label=btn.textContent;
+   btn.disabled=true;btn.textContent="Google-এ নিয়ে যাওয়া হচ্ছে...";
+   try{
+@@ -474,6 +580,8 @@ if(sb){
+   sb.auth.getSession().then(async({data})=>{
+     const u=data&&data.session?data.session.user:null;
+     setCustomerUser(u);
++    /* প্রথম সেশন (বা বাতিল হয়ে ফেরা) দেখা গেলেই ঠিকানা-বার পরিষ্কার */
++    cleanOAuthUrl();
+     if(u){
+       const {data:a}=await sb.from("shop_admins").select("user_id").eq("user_id",u.id).maybeSingle();
+       if(a){adminUser=u;adminButton();}
+@@ -484,6 +592,39 @@ if(sb){
+   });
+ }
+ updateCustomerAuthBox();
++/* সাইন-ইনের আগে সংরক্ষণ করা ফর্ম ফিরিয়ে আনা; মেয়াদ ১৫ মিনিট, একবারই চলে */
++function fillIfEmpty(id,value){
++  const el=$(id);
++  if(!el)return;
++  if(typeof value!=="string")return;
++  if(!value.trim())return;
++  if(el.value.trim())return;
++  el.value=value;
++}
++function restorePayment(value){
++  if(!value)return;
++  document.querySelectorAll('input[name="pay"]').forEach(radio=>{
++    if(radio.value===value)radio.checked=true;
++  });
++  updateAdvancePaymentFields();
++}
++function resumeAfterSignIn(){
++  if(!resumePending)return;
++  resumePending=false;
++  const saved=readStore(RESUME_KEY);
++  clearStore(RESUME_KEY);
++  if(!saved||typeof saved!=="object")return;
++  const ts=Number(saved.ts);
++  if(!Number.isFinite(ts))return;
++  if(Date.now()-ts>RESUME_MAX_AGE)return;
++  fillIfEmpty("nm",saved.name);
++  fillIfEmpty("ph",saved.phone);
++  fillIfEmpty("ad",saved.address);
++  fillIfEmpty("nt",saved.note);
++  restorePayment(saved.pay);
++  openSheet();
++  $("err").textContent=customerUser?AUTH_OK_TEXT:AUTH_FAIL_TEXT;
++}
+ function applyAll(){
+   for(const id of Object.keys(cart)){
+     const product=P.find(p=>p.id==id);
+@@ -503,6 +644,7 @@ function applyAll(){
+   grid();
+   render();
+   updateResultsBar();
++  resumeAfterSignIn();
+ }
+ function aList(){
+   renderCategoryChips();
+@@ -977,4 +1119,4 @@ renderStatusBar();
+ renderHeroChips();
+ grid();
+ render();
+-if(sb)refreshProducts();
++refreshProducts();
