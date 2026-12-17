@@ -3,6 +3,8 @@ const BASE_DELIVERY=50,DISCOUNT_DELIVERY=30,FREE_DELIVERY_AT=1500,DISCOUNT_AT=10
 /* পণ্য শুধু Supabase থেকে আসে—কোনো ডেমো/ফেক তালিকা নেই */
 let P=[];
 let productsState="loading";
+/* Approved review summary per product id: { count, avg }. Loaded after products. */
+let ratingStats={};
 const $=id=>document.getElementById(id);
 const bn=n=>String(n).replace(/\d/g,d=>"০১২৩৪৫৬৭৮৯"[d]);
 const en=s=>String(s).replace(/[০-৯]/g,d=>"০১২৩৪৫৬৭৮৯".indexOf(d));
@@ -163,10 +165,55 @@ function grid(){
   }
   $("grid").innerHTML=L.map(productCardHTML).join("");
 }
+/* Approved review stars, average, and count for one card; empty without reviews. */
+function ratingHTML(product){
+  const stats=product?ratingStats[Number(product.id)]:null;
+  if(!stats||stats.count<=0)return "";
+  const avg=Number(stats.avg)||0;
+  const filled=Math.max(0,Math.min(5,Math.round(avg)));
+  let stars="";
+  for(let n=1;n<=5;n++){
+    stars+=`<span class="${n<=filled?"on":"off"}" aria-hidden="true">★</span>`;
+  }
+  const avgText=bn(avg.toFixed(1));
+  const label=`${bn(5)} এর মধ্যে ${avgText} রেটিং, ${bn(stats.count)} টি রিভিউ`;
+  return `<span class="rate-stars" role="img" aria-label="${label}">${stars}</span><span class="rate-num">${avgText}</span><span class="rate-cnt">(${bn(stats.count)})</span>`;
+}
+/* Load the approved-review summary once per product refresh; errors leave the map empty. */
+async function loadRatingStats(){
+  if(!sb)return;
+  try{
+    const {data,error}=await sb.from("product_rating_stats").select("product_id,review_count,avg_rating");
+    if(error)throw error;
+    const next={};
+    (data||[]).forEach(row=>{
+      const id=Number(row.product_id);
+      const count=Number(row.review_count)||0;
+      const avg=Number(row.avg_rating)||0;
+      if(Number.isInteger(id)&&count>0)next[id]={count,avg};
+    });
+    ratingStats=next;
+    patchCardRatings();
+  }catch(error){
+    console.error("rating stats load failed:",error);
+    ratingStats={};
+    patchCardRatings();
+  }
+}
+/* Update every visible card rating slot without re-rendering the grid. */
+function patchCardRatings(){
+  document.querySelectorAll("#grid .item[data-id], #productView .item[data-id]").forEach(card=>{
+    const product=P.find(item=>String(item.id)===card.dataset.id);
+    const slot=card.querySelector("[data-rate]");
+    if(!product||!slot)return;
+    slot.innerHTML=ratingHTML(product);
+  });
+}
 /* কার্ডের মার্কআপ—গ্রিড ও সম্পর্কিত পণ্যের রো দুই জায়গাতেই একই */
 function productCardHTML(product){
   return `<article class="item" data-id="${esc(product.id)}"><div class="swatch${product.img?" has":""}" style="background:${esc(product.k)}">${product.img?`<img src="${esc(product.img)}" alt="${esc(product.n)}" loading="lazy">`:esc(product.n[0])}</div>
   <div class="body"><h3><a class="pv-link" href="#product-${esc(product.id)}">${esc(product.n)}</a></h3><small>${esc(product.d||product.c)}</small>
+  <div class="rate" data-rate>${ratingHTML(product)}</div>
   <div class="price">${bn(product.p)} টাকা<small> / ${esc(product.u)}</small></div>
   <div class="incart" data-incart>${cardInCartHTML(product)}</div>
   <div class="ctl" data-ctl>${cardControlHTML(product)}</div></div></article>`;
@@ -338,19 +385,6 @@ $("lines").addEventListener("click",event=>{
 function open_(){sum();$("drawer").classList.add("open");$("drawer").setAttribute("aria-hidden","false")}
 function close_(){$("drawer").classList.remove("open");$("drawer").setAttribute("aria-hidden","true")}
 $("open").onclick=open_;$("close").onclick=close_;$("floatingCart").onclick=open_;
-
-/* খোঁজা */
-function focusSearch(){
-  if(document.body.classList.contains("viewing-product")){
-    if(/^#product-\d+$/.test(window.location.hash||""))history.replaceState(null,"",window.location.pathname+window.location.search);
-    closeProduct();
-  }
-  const top=document.getElementById("top");
-  if(top)top.scrollIntoView({behavior:"smooth"});
-  setTimeout(()=>$("heroSearch").focus(),300);
-}
-$("sbtn").onclick=focusSearch;
-$("msearch").onclick=focusSearch;
 
 /* মেনু */
 const mm=$("mm");
@@ -672,6 +706,7 @@ function updateCustomerAuthBox(){
 function setCustomerUser(user){
   customerUser=user||null;
   updateCustomerAuthBox();
+  if(typeof syncReviewAuthUI==="function")syncReviewAuthUI();
   /* সেশন দেরিতে এলে খোলা শিটের ব্যর্থ বার্তাটি সফল বার্তায় বদলে যায় */
   if(customerUser&&$("sheet").classList.contains("on")&&$("err").textContent===AUTH_FAIL_TEXT){
     $("err").textContent=AUTH_OK_TEXT;
@@ -686,25 +721,43 @@ function focusGoogleSignIn(){
   clearTimeout(focusGoogleSignIn.timer);
   focusGoogleSignIn.timer=setTimeout(()=>btn.classList.remove("attention"),4000);
 }
-if($("googleSignIn"))$("googleSignIn").onclick=async()=>{
+async function startGoogleSignIn(withCheckoutResume=true){
   const btn=$("googleSignIn");
-  if(!sb){$("err").textContent="Google সাইন ইন এখন পাওয়া যাচ্ছে না। একটু পরে আবার চেষ্টা করুন।";return;}
-  /* Google-এ যাওয়ার আগে ফর্ম ও পেমেন্ট পছন্দ সংরক্ষণ; TrxID কখনো সংরক্ষণ হয় না */
-  const payChoice=document.querySelector('input[name="pay"]:checked');
-  writeStore(RESUME_KEY,{ts:Date.now(),name:$("nm").value,phone:$("ph").value,address:$("ad").value,note:$("nt").value,pay:payChoice?payChoice.value:""});
-  const label=btn.textContent;
-  btn.disabled=true;btn.textContent="Google-এ নিয়ে যাওয়া হচ্ছে...";
+  if(!sb){
+    if(withCheckoutResume&&$("err"))$("err").textContent="Google সাইন ইন এখন পাওয়া যাচ্ছে না। একটু পরে আবার চেষ্টা করুন।";
+    return false;
+  }
+  /* চেকআউট থেকে গেলে ফর্ম ও পেমেন্ট পছন্দ সংরক্ষণ; TrxID কখনো সংরক্ষণ হয় না */
+  if(withCheckoutResume){
+    const payChoice=document.querySelector('input[name="pay"]:checked');
+    writeStore(RESUME_KEY,{ts:Date.now(),name:$("nm").value,phone:$("ph").value,address:$("ad").value,note:$("nt").value,pay:payChoice?payChoice.value:""});
+  }
+  const label=btn?btn.textContent:"";
+  if(btn){
+    btn.disabled=true;
+    btn.textContent="Google-এ নিয়ে যাওয়া হচ্ছে...";
+  }
   try{
     const {error}=await sb.auth.signInWithOAuth({provider:"google",options:{redirectTo:window.location.origin+window.location.pathname}});
     if(error){
-      btn.disabled=false;btn.textContent=label;
-      $("err").textContent="Google সাইন ইন শুরু করা যায়নি। আবার চেষ্টা করুন।";
+      if(btn){
+        btn.disabled=false;
+        btn.textContent=label;
+      }
+      if(withCheckoutResume&&$("err"))$("err").textContent="Google সাইন ইন শুরু করা যায়নি। আবার চেষ্টা করুন।";
+      return false;
     }
+    return true;
   }catch(e){
-    btn.disabled=false;btn.textContent=label;
-    $("err").textContent="Google সাইন ইন শুরু করা যায়নি। আবার চেষ্টা করুন।";
+    if(btn){
+      btn.disabled=false;
+      btn.textContent=label;
+    }
+    if(withCheckoutResume&&$("err"))$("err").textContent="Google সাইন ইন শুরু করা যায়নি। আবার চেষ্টা করুন।";
+    return false;
   }
-};
+}
+if($("googleSignIn"))$("googleSignIn").onclick=()=>{startGoogleSignIn(true);};
 if($("custSignOut"))$("custSignOut").onclick=async()=>{
   const btn=$("custSignOut");
   if(!sb){setCustomerUser(null);return;}
@@ -720,8 +773,10 @@ if(sb){
   sb.auth.getSession().then(async({data})=>{
     const u=data&&data.session?data.session.user:null;
     setCustomerUser(u);
+    sessionChecked=true;
     /* প্রথম সেশন (বা বাতিল হয়ে ফেরা) দেখা গেলেই ঠিকানা-বার পরিষ্কার */
     cleanOAuthUrl();
+    maybeResumeReview();
     if(u){
       const {data:a}=await sb.from("shop_admins").select("user_id").eq("user_id",u.id).maybeSingle();
       if(a){adminUser=u;adminButton();}
@@ -786,6 +841,8 @@ function applyAll(){
   updateResultsBar();
   resumeAfterSignIn();
   routeFromHash();
+  maybeResumeReview();
+  loadRatingStats();
 }
 function aList(){
   renderCategoryChips();
@@ -1242,20 +1299,231 @@ function exportOrdersCsv(){
   setTimeout(()=>URL.revokeObjectURL(a.href),3000);
   oMsg(bn(orders.length)+"টি অর্ডার CSV ফাইলে এক্সপোর্ট হয়েছে।",true);
 }
+/* ── রিভিউ ব্যবস্থাপনা (এডমিন → রিভিউ) ── */
+let adminReviews=[];
+let adminReviewsLoading=false;
+let adminReviewFilter="pending";
+let adminReviewPendingCount=0;
+function rMsg(text,ok){
+  const box=$("rerr");
+  if(!box)return;
+  box.textContent=text;
+  box.className=ok?"err ok":"err";
+}
+function adminReviewStatus(review){
+  const status=review?review.status:"";
+  if(status==="approved"||status==="rejected")return status;
+  return "pending";
+}
+function adminReviewProductName(productId){
+  const product=P.find(item=>String(item.id)===String(productId));
+  if(product&&product.n)return product.n;
+  return "পণ্য #"+(productId==null||productId===""?"—":productId);
+}
+function invalidateReviewCache(productId){
+  if(typeof reviewsCache==="undefined"||!reviewsCache)return;
+  reviewsCache.delete(Number(productId));
+}
+function recountAdminReviews(){
+  adminReviewPendingCount=adminReviews.filter(review=>adminReviewStatus(review)==="pending").length;
+  updateReviewsTabLabel();
+}
+function renderReviewFilters(){
+  const box=$("rfilters");
+  if(!box)return;
+  const counts={pending:0,approved:0,rejected:0};
+  adminReviews.forEach(review=>{
+    counts[adminReviewStatus(review)]++;
+  });
+  const items=[
+    ["pending","অপেক্ষমাণ",counts.pending],
+    ["approved","প্রকাশিত",counts.approved],
+    ["rejected","বাতিল",counts.rejected],
+    ["all","সব",adminReviews.length]
+  ];
+  box.innerHTML=items.map(item=>`<button type="button" class="chip${adminReviewFilter===item[0]?" selected":""}" data-f="${item[0]}">${esc(item[1])} (${bn(item[2])})</button>`).join("");
+}
+function updateReviewsTabLabel(){
+  const tab=$("tabReviews");
+  if(!tab)return;
+  tab.textContent="রিভিউ"+(adminReviewPendingCount?" ("+bn(adminReviewPendingCount)+")":"");
+}
+function adminReviewCardHTML(review){
+  const id=review&&review.id!=null?review.id:"";
+  const productId=review?review.product_id:null;
+  const status=adminReviewStatus(review);
+  const name=reviewFirstName(review&&review.author_name);
+  const verified=review&&review.verified?'<span class="rv-verified">যাচাইকৃত ক্রেতা</span>':"";
+  const when=reviewDate(review&&review.created_at);
+  const rawComment=review&&review.comment!=null?String(review.comment):"";
+  const comment=rawComment.trim();
+  const body=comment?`<p class="rv-comment">${esc(comment).replace(/\r\n?/g,"\n").replace(/\n/g,"<br>")}</p>`:"";
+  const productName=adminReviewProductName(productId);
+  return `<article class="rvc" data-review-id="${esc(id)}">
+    <div class="rvc-head"><strong class="rvc-product">${esc(productName)}</strong>${reviewStatusHTML(status)}</div>
+    <div class="rv-item-head"><strong>${esc(name)}</strong>${verified}${when?`<span class="rv-date">${esc(when)}</span>`:""}</div>
+    <div class="rv-item-stars">${reviewStarsHTML(review&&review.rating)}</div>
+    ${body}
+    <div class="rvc-actions">
+      <button type="button" class="ib" data-rv-approve="${esc(id)}"${status==="approved"?" hidden":""}>প্রকাশ করুন</button>
+      <button type="button" class="ib" data-rv-reject="${esc(id)}"${status==="rejected"?" hidden":""}>বাতিল করুন</button>
+      <button type="button" class="ib rvc-delete" data-rv-delete="${esc(id)}">মুছুন</button>
+    </div>
+  </article>`;
+}
+function rList(){
+  const box=$("rlist");
+  if(!box)return;
+  const rows=adminReviewFilter==="all"?adminReviews:adminReviews.filter(review=>adminReviewStatus(review)===adminReviewFilter);
+  box.innerHTML=rows.length?rows.map(adminReviewCardHTML).join(""):'<p class="empty">এই তালিকায় কোনো রিভিউ নেই।</p>';
+}
+async function loadAdminReviews(){
+  if(!sb||!adminUser){
+    rMsg("আগে অ্যাডমিন লগইন করুন।",false);
+    return;
+  }
+  if(adminReviewsLoading)return;
+  adminReviewsLoading=true;
+  rMsg("লোড হচ্ছে...",true);
+  const box=$("rlist");
+  if(box)box.innerHTML='<p class="empty">লোড হচ্ছে...</p>';
+  try{
+    const {data,error}=await sb.from("product_reviews").select("*").order("created_at",{ascending:false}).limit(200);
+    if(error)throw error;
+    adminReviews=Array.isArray(data)?data:[];
+    adminReviewPendingCount=adminReviews.filter(review=>adminReviewStatus(review)==="pending").length;
+    rMsg("",true);
+  }catch(e){
+    console.error("reviews load failed:",e);
+    rMsg("রিভিউ লোড হয়নি: "+(e&&e.message?e.message:e),false);
+  }finally{
+    adminReviewsLoading=false;
+    renderReviewFilters();
+    updateReviewsTabLabel();
+    rList();
+  }
+}
+async function loadPendingReviewCount(){
+  if(!sb||!adminUser)return;
+  try{
+    const {count,error}=await sb.from("product_reviews").select("*",{count:"exact",head:true}).eq("status","pending");
+    if(error)throw error;
+    const value=Number(count);
+    if(Number.isFinite(value)){
+      adminReviewPendingCount=value;
+      updateReviewsTabLabel();
+    }
+  }catch(e){
+    console.error("reviews pending count failed:",e);
+  }
+}
+async function adminReviewSetStatus(id,status,button){
+  if(!sb||!adminUser)return;
+  const review=adminReviews.find(item=>String(item.id)===String(id));
+  if(!review)return;
+  if(button)button.disabled=true;
+  let error=null;
+  try{
+    const result=await sb.from("product_reviews").update({status}).eq("id",id);
+    error=result.error||null;
+  }catch(e){
+    error=e;
+  }
+  if(error){
+    console.error("review status update failed:",error);
+    if(button)button.disabled=false;
+    rMsg("রিভিউ আপডেট করা যায়নি: "+(error&&error.message?error.message:error),false);
+    return;
+  }
+  review.status=status;
+  invalidateReviewCache(review.product_id);
+  recountAdminReviews();
+  rMsg("",true);
+  renderReviewFilters();
+  rList();
+}
+function handleAdminReviewDelete(button){
+  if(button.dataset.confirm!=="1"){
+    button.dataset.confirm="1";
+    button.textContent="নিশ্চিত? মুছুন";
+    return;
+  }
+  adminReviewDelete(button.dataset.rvDelete,button);
+}
+async function adminReviewDelete(id,button){
+  if(!sb||!adminUser)return;
+  const review=adminReviews.find(item=>String(item.id)===String(id));
+  if(button)button.disabled=true;
+  let error=null;
+  try{
+    const result=await sb.from("product_reviews").delete().eq("id",id);
+    error=result.error||null;
+  }catch(e){
+    error=e;
+  }
+  if(error){
+    console.error("review delete failed:",error);
+    if(button){
+      button.disabled=false;
+      button.dataset.confirm="";
+      button.textContent="মুছুন";
+    }
+    rMsg("রিভিউ মোছা যায়নি: "+(error&&error.message?error.message:error),false);
+    return;
+  }
+  adminReviews=adminReviews.filter(item=>String(item.id)!==String(id));
+  if(review)invalidateReviewCache(review.product_id);
+  recountAdminReviews();
+  rMsg("",true);
+  renderReviewFilters();
+  rList();
+}
+$("rfilters").addEventListener("click",event=>{
+  const chip=event.target.closest(".chip");
+  if(!chip||!chip.dataset.f)return;
+  adminReviewFilter=chip.dataset.f;
+  renderReviewFilters();
+  rList();
+});
+$("rlist").addEventListener("click",event=>{
+  const approve=event.target.closest("[data-rv-approve]");
+  if(approve){
+    adminReviewSetStatus(approve.dataset.rvApprove,"approved",approve);
+    return;
+  }
+  const reject=event.target.closest("[data-rv-reject]");
+  if(reject){
+    adminReviewSetStatus(reject.dataset.rvReject,"rejected",reject);
+    return;
+  }
+  const remove=event.target.closest("[data-rv-delete]");
+  if(remove)handleAdminReviewDelete(remove);
+});
+$("rrefresh").onclick=()=>loadAdminReviews();
 function admTab(which){
-  const prod=which!=="orders";
+  const prod=which!=="orders"&&which!=="reviews";
+  const ordersTab=which==="orders";
+  const reviewsTab=which==="reviews";
   $("tabProducts").setAttribute("aria-selected",String(prod));
-  $("tabOrders").setAttribute("aria-selected",String(!prod));
+  $("tabOrders").setAttribute("aria-selected",String(ordersTab));
+  $("tabReviews").setAttribute("aria-selected",String(reviewsTab));
   $("admProducts").hidden=!prod;
-  $("admOrders").hidden=prod;
-  if(!prod){
+  $("admOrders").hidden=!ordersTab;
+  $("admReviews").hidden=!reviewsTab;
+  if(ordersTab){
     renderOrderFilters();
     oList();
     loadOrders();
   }
+  if(reviewsTab){
+    renderReviewFilters();
+    rList();
+    loadAdminReviews();
+  }
 }
 $("tabProducts").onclick=()=>admTab("products");
 $("tabOrders").onclick=()=>admTab("orders");
+$("tabReviews").onclick=()=>admTab("reviews");
 $("orefresh").onclick=()=>loadOrders();
 $("ocsv").onclick=exportOrdersCsv;
 /* প্রতি ৬০ সেকেন্ডে নীরব রিফ্রেশ—শুধু অ্যাডমিন অর্ডার তালিকা সক্রিয় থাকলে */
@@ -1267,7 +1535,21 @@ setInterval(()=>{
   if(ordersSelectFocused())return;
   loadOrders({silent:true});
 },60000);
-function openAdm(){if(!adminUser){loginAdmin();return;}close_();closeMenu();aList();if(!$("admOrders").hidden)loadOrders();$("ov").classList.add("on");$("adm").classList.add("on");$("adm").setAttribute("aria-hidden","false")}
+function openAdm(){
+  if(!adminUser){
+    loginAdmin();
+    return;
+  }
+  close_();
+  closeMenu();
+  aList();
+  if(!$("admOrders").hidden)loadOrders();
+  if($("tabReviews")&&$("tabReviews").getAttribute("aria-selected")==="true")loadAdminReviews();
+  loadPendingReviewCount();
+  $("ov").classList.add("on");
+  $("adm").classList.add("on");
+  $("adm").setAttribute("aria-hidden","false");
+}
 function closeAdm(){$("adm").classList.remove("on");$("adm").setAttribute("aria-hidden","true");if(!$("sheet").classList.contains("on"))$("ov").classList.remove("on")}
 $("madm").onclick=loginAdmin;$("ax").onclick=closeAdm;
 $("ov").addEventListener("click",()=>{closeSheet();closeAdm()});
@@ -1424,12 +1706,15 @@ let productNavFromSite=false;
 let homeScrollY=0;
 let homeTitle=document.title;
 
-/* সম্পর্কিত পণ্য: আগে একই ধরন (স্টকে থাকা আগে), তারপর এলোমেলো অন্য স্টকে থাকা পণ্য—সর্বোচ্চ ৬টি */
+const RELATED_MAX=10;
+const RELATED_AUTOPLAY_MS=2500;
+
+/* সম্পর্কিত পণ্য: আগে একই ধরন (স্টকে থাকা আগে), তারপর এলোমেলো অন্য স্টকে থাকা পণ্য—সর্বোচ্চ ১০টি */
 function relatedProducts(product){
   const sameCat=P.filter(x=>x.id!==product.id&&x.c===product.c);
   const sameSorted=sameCat.filter(x=>!x.o).concat(sameCat.filter(x=>x.o));
-  const picked=sameSorted.slice(0,6);
-  if(picked.length<6){
+  const picked=sameSorted.slice(0,RELATED_MAX);
+  if(picked.length<RELATED_MAX){
     const used=new Set(picked.map(x=>x.id));
     used.add(product.id);
     const others=P.filter(x=>!used.has(x.id)&&!x.o);
@@ -1440,7 +1725,7 @@ function relatedProducts(product){
       others[j]=tmp;
     }
     for(const x of others){
-      if(picked.length>=6)break;
+      if(picked.length>=RELATED_MAX)break;
       picked.push(x);
     }
   }
@@ -1480,6 +1765,7 @@ function productInfoHTML(product){
   return `<div class="pv-info">
     <span class="pv-chip">${esc(product.c)}</span>
     <h1 class="pv-title" tabindex="-1">${esc(product.n)}</h1>
+    <a class="pv-rating-link" id="pvRatingLink" href="#pvReviews" data-review-scroll="1" hidden></a>
     <div class="pv-price">${bn(product.p)} টাকা<small> / ${esc(product.u)}</small></div>
     <div>${stock}</div>
     <div class="pv-buy" data-id="${esc(product.id)}">
@@ -1518,7 +1804,11 @@ function relatedSectionHTML(){
   if(!relatedForView.length)return "";
   return `<section class="pv-card pv-related">
     <h2>সম্পর্কিত পণ্য</h2>
-    <div class="pv-related-list">${relatedForView.map(productCardHTML).join("")}</div>
+    <div class="rel-wrap">
+      <button type="button" class="rel-nav prev" aria-label="আগের পণ্য">‹</button>
+      <div class="rel-row">${relatedForView.map(productCardHTML).join("")}</div>
+      <button type="button" class="rel-nav next" aria-label="পরের পণ্য">›</button>
+    </div>
   </section>`;
 }
 
@@ -1526,9 +1816,237 @@ function productViewHTML(product){
   return `<div class="wrap">
     <section class="pv-card pv-top">${productGalleryHTML(product)}${productInfoHTML(product)}</section>
     ${productDetailsHTML(product)}
+    ${reviewsSectionHTML(product)}
     ${relatedSectionHTML()}
   </div>`;
 }
+/* ===== RELATED CAROUSEL ===== */
+let relatedAutoplayTimer=null;
+let relatedCarouselCleanup=null;
+
+function relatedReducedMotion(){
+  return window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+}
+
+function stopRelatedCarousel(){
+  if(relatedAutoplayTimer!==null){
+    clearInterval(relatedAutoplayTimer);
+    relatedAutoplayTimer=null;
+  }
+  if(relatedCarouselCleanup){
+    relatedCarouselCleanup();
+    relatedCarouselCleanup=null;
+  }
+}
+
+function initRelatedCarousel(wrap){
+  if(!wrap)return;
+  stopRelatedCarousel();
+  const row=wrap.querySelector(".rel-row");
+  const prev=wrap.querySelector(".rel-nav.prev");
+  const next=wrap.querySelector(".rel-nav.next");
+  if(!row||!prev||!next)return;
+  const desktopQuery=window.matchMedia("(hover:hover) and (pointer:fine)");
+  const reducedQuery=window.matchMedia("(prefers-reduced-motion: reduce)");
+  let drag=null;
+  let swallowClick=false;
+  let swallowTimer=null;
+  let frame=null;
+  let hovered=false;
+  const cleanups=[];
+
+  function on(target,type,handler,options){
+    target.addEventListener(type,handler,options);
+    cleanups.push(()=>target.removeEventListener(type,handler,options));
+  }
+
+  function behavior(){
+    return reducedQuery.matches?"auto":"smooth";
+  }
+
+  function overflow(){
+    return row.scrollWidth>row.clientWidth+1;
+  }
+
+  function atStart(){
+    return row.scrollLeft<=1;
+  }
+
+  function atEnd(){
+    return row.scrollLeft+row.clientWidth>=row.scrollWidth-1;
+  }
+
+  function updateArrows(){
+    const canScroll=overflow();
+    prev.hidden=!canScroll;
+    next.hidden=!canScroll;
+    const start=!canScroll||atStart();
+    const end=!canScroll||atEnd();
+    prev.setAttribute("aria-disabled",String(start));
+    next.setAttribute("aria-disabled",String(end));
+    prev.classList.toggle("is-disabled",start);
+    next.classList.toggle("is-disabled",end);
+  }
+
+  function scheduleArrows(){
+    if(frame!==null)return;
+    if(typeof window.requestAnimationFrame!=="function"){
+      updateArrows();
+      return;
+    }
+    frame=window.requestAnimationFrame(()=>{
+      frame=null;
+      updateArrows();
+    });
+  }
+
+  function scrollByCards(direction){
+    const amount=Math.max(1,row.clientWidth*0.8)*direction;
+    if(typeof row.scrollBy==="function"){
+      row.scrollBy({left:amount,behavior:behavior()});
+      return;
+    }
+    row.scrollLeft+=amount;
+  }
+
+  function onPrev(){
+    if(!overflow()||atStart())return;
+    scrollByCards(-1);
+  }
+
+  function onNext(){
+    if(!overflow()||atEnd())return;
+    scrollByCards(1);
+  }
+
+  function onPointerDown(event){
+    swallowClick=false;
+    if(!desktopQuery.matches)return;
+    if(event.pointerType!=="mouse"||event.button!==0)return;
+    if(event.target.closest("button,input,textarea,select"))return;
+    if(!overflow())return;
+    drag={id:event.pointerId,startX:event.clientX,startScroll:row.scrollLeft,moved:false};
+    row.classList.add("dragging");
+    if(typeof row.setPointerCapture==="function"){
+      try{
+        row.setPointerCapture(event.pointerId);
+      }catch(e){}
+    }
+  }
+
+  function onPointerMove(event){
+    if(!drag||event.pointerId!==drag.id)return;
+    const dx=event.clientX-drag.startX;
+    if(Math.abs(dx)>5)drag.moved=true;
+    row.scrollLeft=drag.startScroll-dx;
+    event.preventDefault();
+  }
+
+  function endDrag(event){
+    if(!drag)return;
+    if(event&&event.pointerId!==undefined&&event.pointerId!==drag.id)return;
+    const moved=drag.moved;
+    drag=null;
+    row.classList.remove("dragging");
+    if(!moved)return;
+    swallowClick=true;
+    clearTimeout(swallowTimer);
+    swallowTimer=setTimeout(()=>{
+      swallowClick=false;
+    },500);
+  }
+
+  function onRowClick(event){
+    if(!swallowClick)return;
+    swallowClick=false;
+    event.preventDefault();
+    event.stopPropagation();
+  }
+
+  function autoplayAllowed(){
+    return desktopQuery.matches&&!reducedQuery.matches&&overflow();
+  }
+
+  function autoplayStep(){
+    if(document.visibilityState!=="visible")return;
+    if(!autoplayAllowed())return;
+    if(drag||row.classList.contains("dragging"))return;
+    if(hovered)return;
+    if(wrap.contains(document.activeElement))return;
+    if(atEnd()){
+      if(typeof row.scrollTo==="function"){
+        row.scrollTo({left:0,behavior:behavior()});
+      }else{
+        row.scrollLeft=0;
+      }
+      return;
+    }
+    const card=row.querySelector(".item");
+    const styles=getComputedStyle(row);
+    const gap=parseFloat(styles.columnGap||styles.gap)||12;
+    const width=card?card.getBoundingClientRect().width:0;
+    const step=(width||170)+gap;
+    if(typeof row.scrollBy==="function"){
+      row.scrollBy({left:step,behavior:behavior()});
+      return;
+    }
+    row.scrollLeft+=step;
+  }
+
+  function startAutoplay(){
+    if(relatedAutoplayTimer!==null||!autoplayAllowed())return;
+    relatedAutoplayTimer=setInterval(autoplayStep,RELATED_AUTOPLAY_MS);
+  }
+
+  function stopAutoplay(){
+    if(relatedAutoplayTimer===null)return;
+    clearInterval(relatedAutoplayTimer);
+    relatedAutoplayTimer=null;
+  }
+
+  function onVisibility(){
+    if(document.visibilityState==="visible")startAutoplay();
+    else stopAutoplay();
+  }
+
+  function onResize(){
+    updateArrows();
+    startAutoplay();
+  }
+
+  on(prev,"click",onPrev);
+  on(next,"click",onNext);
+  on(row,"scroll",scheduleArrows,{passive:true});
+  on(row,"pointerdown",onPointerDown);
+  on(row,"pointermove",onPointerMove);
+  on(row,"pointerup",endDrag);
+  on(row,"pointercancel",endDrag);
+  on(row,"pointerleave",endDrag);
+  on(row,"click",onRowClick,true);
+  on(wrap,"pointerenter",()=>{
+    hovered=true;
+  });
+  on(wrap,"pointerleave",()=>{
+    hovered=false;
+  });
+  on(window,"resize",onResize);
+  on(document,"visibilitychange",onVisibility);
+
+  updateArrows();
+  startAutoplay();
+  relatedCarouselCleanup=()=>{
+    stopAutoplay();
+    if(frame!==null&&typeof window.cancelAnimationFrame==="function"){
+      window.cancelAnimationFrame(frame);
+      frame=null;
+    }
+    clearTimeout(swallowTimer);
+    cleanups.forEach(fn=>fn());
+    cleanups.length=0;
+    row.classList.remove("dragging");
+  };
+}
+
 function currentSlideIndex(){
   const slides=$("pvSlides");
   if(!slides)return 0;
@@ -1586,6 +2104,7 @@ function openProduct(id){
   }
   viewingProductId=product.id;
   relatedForView=relatedProducts(product);
+  stopRelatedCarousel();
   const view=$("productView");
   view.innerHTML=productViewHTML(product);
   view.hidden=false;
@@ -1596,6 +2115,8 @@ function openProduct(id){
     positionBackBtn();
   }
   bindGalleryScroll();
+  const relatedWrap=view.querySelector(".rel-wrap");
+  if(relatedWrap)initRelatedCarousel(relatedWrap);
   window.scrollTo(0,0);
   const title=view.querySelector(".pv-title");
   if(title){
@@ -1606,9 +2127,11 @@ function openProduct(id){
     }
   }
   document.title=product.n+" | মনোহারি বাজার";
+  loadReviews(product.id);
 }
 
 function closeProduct(){
+  stopRelatedCarousel();
   const view=$("productView");
   const wasViewing=document.body.classList.contains("viewing-product");
   document.body.classList.remove("viewing-product");
@@ -1626,6 +2149,7 @@ function closeProduct(){
 }
 
 function routeFromHash(){
+  stopRelatedCarousel();
   const hash=window.location.hash||"";
   const match=/^#product-(\d+)$/.exec(hash);
   if(!match){
@@ -1665,6 +2189,33 @@ function onBackClick(){
 }
 
 function onProductViewClick(event){
+  const ratingLink=event.target.closest("[data-review-scroll]");
+  if(ratingLink){
+    event.preventDefault();
+    const section=$("pvReviews");
+    if(section)section.scrollIntoView({behavior:"smooth",block:"start"});
+    return;
+  }
+  const star=event.target.closest("[data-review-star]");
+  if(star){
+    setReviewPicker(Number(star.dataset.reviewStar));
+    return;
+  }
+  const more=event.target.closest("[data-review-more]");
+  if(more){
+    loadMoreReviews(viewingProductId);
+    return;
+  }
+  const retry=event.target.closest("[data-review-retry]");
+  if(retry){
+    loadReviews(viewingProductId,{force:true});
+    return;
+  }
+  const remove=event.target.closest("[data-review-delete]");
+  if(remove){
+    handleReviewDelete(remove);
+    return;
+  }
   const nav=event.target.closest("[data-slide-nav]");
   if(nav){
     const slides=$("pvSlides");
@@ -1692,9 +2243,536 @@ function onProductViewClick(event){
   }
 }
 
+/* ===== PRODUCT REVIEWS ===== */
+/* #pvReviews / #pvReviewBody / #pvRatingLink / #rvForm | productViewHTML() and the review helpers below */
+const REVIEW_DRAFT_KEY="mb_review_draft_v1";
+const REVIEW_DRAFT_MAX_AGE=30*60*1000;
+const REVIEWS_PAGE=10;
+const reviewsCache=new Map();
+let reviewsLoadToken=0;
+let reviewSaving=false;
+let reviewResumeDone=false;
+let sessionChecked=false;
+let reviewRestore=null;
+let reviewFlash=null;
+
+function reviewsSectionHTML(product){
+  return `<section class="pv-card" id="pvReviews" data-product="${esc(product.id)}"><h2>রিভিউ ও রেটিং</h2><div id="pvReviewBody">রিভিউ লোড হচ্ছে…</div></section>`;
+}
+
+function reviewStarsHTML(value){
+  const filled=Math.max(0,Math.min(5,Math.round(Number(value)||0)));
+  let stars="";
+  for(let n=1;n<=5;n++){
+    stars+=`<span class="rv-star${n<=filled?" on":""}" aria-hidden="true">${n<=filled?"★":"☆"}</span>`;
+  }
+  return `<span class="rv-stars" role="img" aria-label="${bn(5)} এর মধ্যে ${bn(filled)}">${stars}</span>`;
+}
+
+function reviewFirstName(value){
+  const text=String(value==null?"":value).trim();
+  if(!text)return "গ্রাহক";
+  return text.split(/\s+/)[0];
+}
+
+function reviewDate(value){
+  if(!value)return "";
+  try{
+    const date=new Date(value);
+    if(Number.isNaN(date.getTime()))return "";
+    return date.toLocaleDateString("bn-BD",{day:"numeric",month:"long",year:"numeric",timeZone:"Asia/Dhaka"});
+  }catch(e){
+    return "";
+  }
+}
+
+function reviewItemHTML(review){
+  const name=reviewFirstName(review&&review.author_name);
+  const verified=review&&review.verified?'<span class="rv-verified">যাচাইকৃত ক্রেতা</span>':"";
+  const when=reviewDate(review&&review.created_at);
+  const comment=String((review&&review.comment)||"").trim();
+  const body=comment?`<p class="rv-comment">${esc(comment).replace(/\r\n?/g,"\n").replace(/\n/g,"<br>")}</p>`:"";
+  return `<article class="rv-item"><div class="rv-item-head"><strong>${esc(name)}</strong>${verified}${when?`<span class="rv-date">${esc(when)}</span>`:""}</div><div class="rv-item-stars">${reviewStarsHTML(review&&review.rating)}</div>${body}</article>`;
+}
+
+function reviewStatNumber(row,keys){
+  if(!row)return 0;
+  for(const key of keys){
+    const value=row[key];
+    if(value==null||value==="")continue;
+    const number=Number(value);
+    if(Number.isFinite(number))return number;
+  }
+  return 0;
+}
+
+function reviewStarKeys(n){
+  const word=["","one","two","three","four","five"][n];
+  return [`star_${n}`,`stars_${n}`,`rating_${n}`,`ratings_${n}`,`count_${n}`,`${n}_star`,`${n}_stars`,`${n}_count`,`star${n}`,`stars${n}`,`${word}_star`,`${word}_stars`,`${word}_count`,`${word}_star_count`,`r${n}`];
+}
+
+function reviewStatsFromRow(row,fallbackTotal){
+  let avg=reviewStatNumber(row,["average_rating","avg_rating","average_stars","avg_stars","rating_average","rating_avg","average","avg","rating"]);
+  let total=reviewStatNumber(row,["review_count","total_reviews","rating_count","total_ratings","ratings_count","total_count","count","reviews","total"]);
+  const stars={1:0,2:0,3:0,4:0,5:0};
+  for(let n=1;n<=5;n++){
+    stars[n]=reviewStatNumber(row,reviewStarKeys(n));
+  }
+  const object=row&&(row.rating_counts||row.star_counts||row.ratings||row.rating_breakdown||row.distribution);
+  if(object&&typeof object==="object"){
+    for(let n=1;n<=5;n++){
+      const keys=reviewStarKeys(n);
+      for(const key of keys.concat([String(n)])){
+        if(!stars[n]&&object[key]!=null)stars[n]=Number(object[key])||0;
+      }
+    }
+  }
+  let starSum=0;
+  for(let n=1;n<=5;n++)starSum+=stars[n];
+  if(!total&&fallbackTotal)total=Number(fallbackTotal)||0;
+  if(!total&&starSum)total=starSum;
+  if(!avg&&starSum)avg=reviewAverageFromStars(stars,starSum);
+  if(!Number.isFinite(avg)||avg<0)avg=0;
+  return {avg,total,stars,starSum};
+}
+
+function reviewAverageFromStars(stars,starSum){
+  if(!starSum)return 0;
+  let weighted=0;
+  for(let n=1;n<=5;n++)weighted+=n*(stars[n]||0);
+  return weighted/starSum;
+}
+
+function reviewBarsHTML(stats){
+  let rows="";
+  for(let star=5;star>=1;star--){
+    const count=stats.stars[star]||0;
+    const pct=stats.total>0?Math.round((count/stats.total)*100):0;
+    rows+=`<div class="rv-bar-row"><span class="rv-bar-label">${bn(star)} ★</span><span class="rv-bar-track" aria-hidden="true"><span class="rv-bar-fill" style="width:${pct}%"></span></span><span class="rv-bar-pct">${bn(pct)}%</span></div>`;
+  }
+  return `<div class="rv-bars">${rows}</div>`;
+}
+
+function reviewSummaryHTML(stats){
+  return `<div class="rv-summary"><div class="rv-summary-left"><div class="rv-avg">${bn(stats.avg.toFixed(1))}</div>${reviewStarsHTML(stats.avg)}<div class="rv-count">(${bn(stats.total)} টি রিভিউ)</div></div>${reviewBarsHTML(stats)}</div>`;
+}
+
+function reviewStatusHTML(status){
+  const labels={pending:["অনুমোদনের অপেক্ষায়","pending"],approved:["প্রকাশিত","approved"],rejected:["প্রকাশ করা হয়নি","rejected"]};
+  const item=labels[status]||labels.pending;
+  return `<div class="rv-status"><span class="rv-pill ${item[1]}">${esc(item[0])}</span></div>`;
+}
+
+function reviewFormHTML(productId,own,flash){
+  const rating=own?Math.max(0,Math.min(5,Math.round(Number(own.rating)||0))):0;
+  const comment=own&&own.comment!=null?String(own.comment):"";
+  const heading=own?"আপনার রিভিউ":"আপনার রিভিউ লিখুন";
+  const status=own?reviewStatusHTML(own.status):"";
+  const submitLabel=own?"আপডেট করুন":"রিভিউ জমা দিন";
+  const hint=own?'<p class="rv-hint">আপডেট করলে রিভিউ আবার যাচাইয়ের জন্য যাবে।</p>':"";
+  const deleteButton=own?`<button type="button" class="rv-delete" data-review-delete="${esc(own.id)}">রিভিউ মুছুন</button>`:"";
+  const guestNote=customerUser?"":'<p class="rv-guest-note">রিভিউ জমা দিতে Google সাইন ইন লাগবে।</p>';
+  const kind=flash&&["ok","bad","info"].includes(flash.kind)?flash.kind:"";
+  const message=flash?`<div class="rv-msg ${kind}" id="rvMsg" role="status" aria-live="polite">${esc(flash.text)}</div>`:'<div class="rv-msg" id="rvMsg" role="status" aria-live="polite"></div>';
+  const stars=[1,2,3,4,5].map(n=>`<button type="button" class="rv-star-btn${n<=rating?" on":""}" role="radio" aria-checked="${n===rating}" aria-label="${bn(5)} এর মধ্যে ${bn(n)}" data-review-star="${n}">${n<=rating?"★":"☆"}</button>`).join("");
+  return `<div class="rv-form-wrap" id="rvFormWrap">
+    <h3>${heading}</h3>
+    ${status}
+    <form id="rvForm" data-product="${esc(productId)}" novalidate>
+      <div class="rv-picker" id="rvPicker" role="radiogroup" aria-label="স্টার রেটিং" data-rating="${rating}">${stars}</div>
+      <label class="rv-label" for="rvComment">আপনার মতামত (ঐচ্ছিক)</label>
+      <textarea id="rvComment" maxlength="1000" rows="4" placeholder="পণ্যটি সম্পর্কে আপনার মতামত লিখুন (ঐচ্ছিক)">${esc(comment)}</textarea>
+      <div class="rv-counter"><span id="rvCount">${bn(comment.length)}</span>/১০০০</div>
+      ${message}
+      <button type="submit" class="rv-submit" id="rvSubmit">${submitLabel}</button>
+      ${hint}
+      ${deleteButton}
+    </form>
+    ${guestNote}
+  </div>`;
+}
+
+function reviewListHTML(entry){
+  const items=entry.reviews.length?entry.reviews.map(reviewItemHTML).join(""):"";
+  const more=entry.reviews.length<entry.total?`<button type="button" class="rv-more" data-review-more="1">আরও দেখুন</button>`:"";
+  return {items,more};
+}
+
+function renderReviewList(entry){
+  const list=$("rvList");
+  const more=$("rvMoreWrap");
+  if(!list||!more)return;
+  const html=reviewListHTML(entry);
+  list.innerHTML=html.items;
+  more.innerHTML=html.more;
+}
+
+function takeReviewFlash(productId){
+  if(reviewFlash&&reviewFlash.productId===Number(productId)){
+    const flash=reviewFlash;
+    reviewFlash=null;
+    return flash;
+  }
+  return null;
+}
+
+function updateRatingLink(entry){
+  const link=$("pvRatingLink");
+  if(!link)return;
+  if(!entry.stats.total){
+    link.hidden=true;
+    link.innerHTML="";
+    return;
+  }
+  link.hidden=false;
+  link.innerHTML=`${reviewStarsHTML(entry.stats.avg)}<span class="rv-rating-count">(${bn(entry.stats.total)} টি রিভিউ)</span>`;
+}
+
+function showReviewsError(productId){
+  if(viewingProductId!==Number(productId))return;
+  const body=$("pvReviewBody");
+  if(!body)return;
+  body.innerHTML='<div class="rv-error"><p>রিভিউ লোড করা যায়নি।</p><button type="button" class="rv-retry" data-review-retry="1">আবার চেষ্টা করুন</button></div>';
+  const link=$("pvRatingLink");
+  if(link)link.hidden=true;
+}
+
+function renderReviews(productId,entry){
+  if(viewingProductId!==Number(productId))return;
+  const body=$("pvReviewBody");
+  if(!body)return;
+  updateRatingLink(entry);
+  const summary=entry.stats.total>0?reviewSummaryHTML(entry.stats):'<p class="rv-empty">এখনো কোনো রিভিউ নেই। প্রথম রিভিউটি আপনিই দিন!</p>';
+  const list=reviewListHTML(entry);
+  const flash=takeReviewFlash(productId);
+  body.innerHTML=`<div id="rvSummary">${summary}</div><div id="rvList">${list.items}</div><div id="rvMoreWrap">${list.more}</div><div id="rvFormSlot">${reviewFormHTML(productId,entry.own,flash)}</div>`;
+  updateReviewCounter();
+}
+
+async function loadReviews(productId,options){
+  const id=Number(productId);
+  if(!Number.isInteger(id))return;
+  const force=!!(options&&options.force);
+  const uid=customerUser?customerUser.id:null;
+  const cached=reviewsCache.get(id);
+  if(!force&&cached&&cached.userId===uid){
+    renderReviews(id,cached);
+    return;
+  }
+  const body=$("pvReviewBody");
+  if(body)body.innerHTML='<div class="rv-loading">রিভিউ লোড হচ্ছে…</div>';
+  if(!sb){
+    console.error("reviews load failed: Supabase is not configured");
+    showReviewsError(id);
+    return;
+  }
+  const token=++reviewsLoadToken;
+  try{
+    const statsQuery=sb.from("product_rating_stats").select("*").eq("product_id",id).maybeSingle();
+    const reviewsQuery=sb.from("product_reviews").select("*",{count:"exact"}).eq("product_id",id).eq("status","approved").order("created_at",{ascending:false}).range(0,REVIEWS_PAGE-1);
+    const ownQuery=customerUser?sb.from("product_reviews").select("*").eq("product_id",id).eq("user_id",customerUser.id).maybeSingle():Promise.resolve({data:null,error:null});
+    const [statsRes,reviewsRes,ownRes]=await Promise.all([statsQuery,reviewsQuery,ownQuery]);
+    if(token!==reviewsLoadToken||viewingProductId!==id)return;
+    const currentUid=customerUser?customerUser.id:null;
+    if(uid!==currentUid){
+      loadReviews(id,{force:true});
+      return;
+    }
+    if(statsRes.error||reviewsRes.error||ownRes.error){
+      console.error("reviews load failed:",statsRes.error||reviewsRes.error||ownRes.error);
+      showReviewsError(id);
+      return;
+    }
+    const reviews=Array.isArray(reviewsRes.data)?reviewsRes.data:[];
+    const countValue=reviewsRes.count==null?NaN:Number(reviewsRes.count);
+    const total=Number.isFinite(countValue)?countValue:reviews.length;
+    const stats=reviewStatsFromRow(statsRes.data,total);
+    if(Number.isFinite(countValue))stats.total=countValue;
+    if(stats.total>0&&stats.starSum===0){
+      const counts=await Promise.all([1,2,3,4,5].map(n=>sb.from("product_reviews").select("*",{count:"exact",head:true}).eq("product_id",id).eq("status","approved").eq("rating",n)));
+      if(token!==reviewsLoadToken||viewingProductId!==id)return;
+      const latestUid=customerUser?customerUser.id:null;
+      if(uid!==latestUid){
+        loadReviews(id,{force:true});
+        return;
+      }
+      counts.forEach((result,index)=>{
+        if(!result.error)stats.stars[index+1]=Number(result.count)||0;
+      });
+      stats.starSum=Object.keys(stats.stars).reduce((sum,n)=>sum+Number(stats.stars[n]||0),0);
+      if(!stats.avg&&stats.starSum)stats.avg=reviewAverageFromStars(stats.stars,stats.starSum);
+    }
+    const entry={userId:uid,stats,reviews,total,own:ownRes.data||null,loadingMore:false};
+    reviewsCache.set(id,entry);
+    renderReviews(id,entry);
+  }catch(error){
+    if(token!==reviewsLoadToken||viewingProductId!==id)return;
+    console.error("reviews load failed:",error);
+    showReviewsError(id);
+  }
+}
+
+async function loadMoreReviews(productId){
+  const id=Number(productId);
+  const entry=reviewsCache.get(id);
+  if(!entry||entry.loadingMore||entry.reviews.length>=entry.total)return;
+  if(!sb)return;
+  entry.loadingMore=true;
+  const more=$("rvMoreWrap")?$("rvMoreWrap").querySelector("[data-review-more]"):null;
+  if(more){
+    more.disabled=true;
+    more.textContent="লোড হচ্ছে…";
+  }
+  const from=entry.reviews.length;
+  const to=from+REVIEWS_PAGE-1;
+  try{
+    const {data,error,count}=await sb.from("product_reviews").select("*",{count:"exact"}).eq("product_id",id).eq("status","approved").order("created_at",{ascending:false}).range(from,to);
+    if(error)throw error;
+    if(viewingProductId!==id||reviewsCache.get(id)!==entry)return;
+    const rows=Array.isArray(data)?data:[];
+    const seen=new Set(entry.reviews.map(review=>String(review.id)));
+    rows.forEach(review=>{
+      if(!seen.has(String(review.id)))entry.reviews.push(review);
+    });
+    const countValue=count==null?NaN:Number(count);
+    if(Number.isFinite(countValue))entry.total=countValue;
+    renderReviewList(entry);
+  }catch(error){
+    if(viewingProductId!==id||reviewsCache.get(id)!==entry)return;
+    console.error("reviews load failed:",error);
+    if(more){
+      more.disabled=false;
+      more.textContent="আরও দেখুন";
+    }
+    showReviewMessage("রিভিউ লোড করা যায়নি।","bad");
+  }finally{
+    entry.loadingMore=false;
+  }
+}
+
+function setReviewPicker(rating){
+  const picker=$("rvPicker");
+  if(!picker)return;
+  const value=Math.max(0,Math.min(5,Math.round(Number(rating)||0)));
+  picker.dataset.rating=String(value);
+  picker.querySelectorAll("[data-review-star]").forEach(button=>{
+    const star=Number(button.dataset.reviewStar);
+    const on=star<=value;
+    button.classList.toggle("on",on);
+    button.setAttribute("aria-checked",String(star===value));
+    button.textContent=on?"★":"☆";
+  });
+}
+
+function reviewPickerValue(){
+  const picker=$("rvPicker");
+  return picker?Number(picker.dataset.rating)||0:0;
+}
+
+function updateReviewCounter(){
+  const comment=$("rvComment");
+  const counter=$("rvCount");
+  if(!comment||!counter)return;
+  counter.textContent=bn(comment.value.length);
+}
+
+function showReviewMessage(text,kind){
+  const box=$("rvMsg");
+  if(!box)return;
+  const valid=kind==="ok"||kind==="bad"||kind==="info"?kind:"";
+  box.className="rv-msg"+(valid?" "+valid:"");
+  box.textContent=text;
+}
+
+async function onReviewSubmit(event){
+  const form=event.target.closest("#rvForm");
+  if(!form)return;
+  event.preventDefault();
+  const productId=Number(form.dataset.product);
+  if(!Number.isInteger(productId))return;
+  const rating=reviewPickerValue();
+  if(!(rating>=1&&rating<=5)){
+    showReviewMessage("আগে স্টার রেটিং বেছে নিন।","bad");
+    return;
+  }
+  const comment=$("rvComment")?$("rvComment").value.trim():"";
+  if(!customerUser){
+    writeStore(REVIEW_DRAFT_KEY,{ts:Date.now(),productId,rating,comment});
+    showReviewMessage("রিভিউ জমা দিতে Google দিয়ে সাইন ইন করুন।","info");
+    startGoogleSignIn(false);
+    return;
+  }
+  await saveReview(productId,rating,comment);
+}
+
+async function saveReview(productId,rating,comment){
+  if(reviewSaving)return false;
+  if(!sb){
+    showReviewMessage("রিভিউ সংরক্ষণ করা যায়নি। আবার চেষ্টা করুন।","bad");
+    return false;
+  }
+  if(!customerUser){
+    showReviewMessage("রিভিউ জমা দিতে Google দিয়ে সাইন ইন করুন।","info");
+    return false;
+  }
+  reviewSaving=true;
+  const button=$("rvSubmit");
+  const label=button?button.textContent:"";
+  if(button){
+    button.disabled=true;
+    button.textContent="পাঠানো হচ্ছে…";
+  }
+  let error=null;
+  try{
+    const result=await sb.from("product_reviews").upsert({product_id:productId,user_id:customerUser.id,rating,comment:comment.trim()||null,status:"pending"},{onConflict:"product_id,user_id"});
+    error=result.error||null;
+  }catch(e){
+    error=e;
+  }
+  if(error){
+    reviewSaving=false;
+    if(button){
+      button.disabled=false;
+      button.textContent=label;
+    }
+    console.error("review save failed:",error);
+    if(viewingProductId===Number(productId))showReviewMessage("রিভিউ সংরক্ষণ করা যায়নি। আবার চেষ্টা করুন।","bad");
+    return false;
+  }
+  clearStore(REVIEW_DRAFT_KEY);
+  reviewsCache.delete(productId);
+  reviewFlash={productId,text:"ধন্যবাদ! আপনার রিভিউ যাচাইয়ের পর প্রকাশিত হবে।",kind:"ok"};
+  await loadReviews(productId,{force:true});
+  reviewSaving=false;
+  if(viewingProductId===Number(productId))showReviewMessage("ধন্যবাদ! আপনার রিভিউ যাচাইয়ের পর প্রকাশিত হবে।","ok");
+  return true;
+}
+
+function handleReviewDelete(button){
+  if(!customerUser){
+    showReviewMessage("রিভিউ মুছতে Google দিয়ে সাইন ইন করুন।","info");
+    return;
+  }
+  if(button.dataset.confirm!=="1"){
+    button.dataset.confirm="1";
+    button.textContent="নিশ্চিত? মুছুন";
+    return;
+  }
+  deleteReview(button.dataset.reviewDelete,button);
+}
+
+async function deleteReview(id,button){
+  if(!id||!sb)return;
+  const productId=viewingProductId;
+  button.disabled=true;
+  button.textContent="মুছছে…";
+  let error=null;
+  try{
+    const result=await sb.from("product_reviews").delete().eq("id",id);
+    error=result.error||null;
+  }catch(e){
+    error=e;
+  }
+  if(error){
+    console.error("review delete failed:",error);
+    button.disabled=false;
+    button.dataset.confirm="";
+    button.textContent="রিভিউ মুছুন";
+    if(viewingProductId===productId)showReviewMessage("রিভিউ মোছা যায়নি। আবার চেষ্টা করুন।","bad");
+    return;
+  }
+  if(!productId)return;
+  reviewsCache.delete(productId);
+  reviewFlash={productId,text:"আপনার রিভিউ মুছে ফেলা হয়েছে।",kind:"ok"};
+  await loadReviews(productId,{force:true});
+}
+
+function maybeResumeReview(){
+  if(reviewResumeDone)return;
+  if(productsState!=="ready")return;
+  if(!sessionChecked)return;
+  const draft=readStore(REVIEW_DRAFT_KEY);
+  if(!draft||typeof draft!=="object"){
+    reviewResumeDone=true;
+    return;
+  }
+  const ts=Number(draft.ts);
+  const productId=Number(draft.productId);
+  const rating=Number(draft.rating);
+  const comment=typeof draft.comment==="string"?draft.comment:"";
+  if(!Number.isFinite(ts)||Date.now()-ts>REVIEW_DRAFT_MAX_AGE||!Number.isInteger(productId)||!Number.isInteger(rating)||rating<1||rating>5){
+    clearStore(REVIEW_DRAFT_KEY);
+    reviewResumeDone=true;
+    return;
+  }
+  reviewResumeDone=true;
+  reviewRestore={productId,rating,comment};
+  if(!P.some(product=>Number(product.id)===productId)){
+    reviewRestore=null;
+    clearStore(REVIEW_DRAFT_KEY);
+    return;
+  }
+  window.location.hash="#product-"+productId;
+  waitForReviewForm(productId,0);
+}
+
+function waitForReviewForm(productId,tries){
+  if(!reviewRestore||reviewRestore.productId!==productId)return;
+  const form=$("rvForm");
+  if(viewingProductId!==productId||!form){
+    if(tries>=40){
+      reviewRestore=null;
+      clearStore(REVIEW_DRAFT_KEY);
+      return;
+    }
+    setTimeout(()=>waitForReviewForm(productId,tries+1),100);
+    return;
+  }
+  const draft=reviewRestore;
+  reviewRestore=null;
+  setReviewPicker(draft.rating);
+  const comment=$("rvComment");
+  if(comment)comment.value=draft.comment;
+  updateReviewCounter();
+  if(customerUser){
+    saveReview(productId,draft.rating,draft.comment);
+    return;
+  }
+  showReviewMessage("সাইন ইন সম্পন্ন হয়নি। আবার চেষ্টা করুন।","bad");
+  clearStore(REVIEW_DRAFT_KEY);
+}
+
+function syncReviewAuthUI(){
+  const productId=viewingProductId;
+  if(!productId)return;
+  const entry=reviewsCache.get(productId);
+  if(!entry)return;
+  const uid=customerUser?customerUser.id:null;
+  if(entry.userId!==uid){
+    reviewsCache.delete(productId);
+    loadReviews(productId,{force:true});
+  }
+}
+
 $("productView").addEventListener("click",onProductControlClick);
 $("productView").addEventListener("click",onProductViewClick);
 $("productView").addEventListener("click",onCardNavigateClick);
+$("productView").addEventListener("submit",onReviewSubmit);
+$("productView").addEventListener("input",event=>{
+  if(event.target&&event.target.id==="rvComment")updateReviewCounter();
+});
+$("productView").addEventListener("keydown",event=>{
+  const star=event.target&&event.target.closest?event.target.closest("[data-review-star]"):null;
+  if(!star)return;
+  if(event.key!=="ArrowRight"&&event.key!=="ArrowLeft"&&event.key!=="ArrowUp"&&event.key!=="ArrowDown")return;
+  event.preventDefault();
+  const step=event.key==="ArrowRight"||event.key==="ArrowUp"?1:-1;
+  const next=Math.max(1,Math.min(5,Number(star.dataset.reviewStar)+step));
+  setReviewPicker(next);
+  const picker=$("rvPicker");
+  const target=picker?picker.querySelector(`[data-review-star="${next}"]`):null;
+  if(target)target.focus();
+});
 $("backBtn").addEventListener("click",onBackClick);
 window.addEventListener("hashchange",routeFromHash);
 window.addEventListener("resize",()=>{
@@ -1715,4 +2793,6 @@ grid();
 render();
 renderOrderFilters();
 updateOrdersTabLabel();
+renderReviewFilters();
+updateReviewsTabLabel();
 refreshProducts();
