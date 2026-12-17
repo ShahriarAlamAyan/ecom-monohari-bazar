@@ -561,7 +561,7 @@ The bar re-renders every 60 seconds and always uses `Asia/Dhaka`.
 - The order button is disabled with "অর্ডার পাঠানো হচ্ছে..." during insert; on failure it is restored with an error message. Submission is refused while products are still loading or failed.
 - Wallet orders require advance payment before confirmation; COD orders do not.
 
-### Saved cart and Google resume
+### Saved cart and Google resume 
 
 - The cart is loaded from `localStorage` key `mb_cart_v1` on page start, saved after add/remove and after a successful order clears it, and sanitised by `loadCart()`. `applyAll()` realigns quantities to product steps and drops products that no longer exist.
 - Before the Google OAuth redirect, `#googleSignIn` writes `{ts, name, phone, address, note, pay}` to `mb_resume_v1`. After products load, `resumeAfterSignIn()` ignores entries older than 15 minutes, fills only empty fields, restores the payment radio, reopens the order sheet, and shows the success/failure auth message based on the returned session.
