@@ -6,20 +6,250 @@ let productsState="loading";
 /* Approved review summary per product id: { count, avg }. Loaded after products. */
 let ratingStats={};
 const $=id=>document.getElementById(id);
-const bn=n=>String(n).replace(/\d/g,d=>"০১২৩৪৫৬৭৮৯"[d]);
+const bnDigits=n=>String(n).replace(/\d/g,d=>"০১২৩৪৫৬৭৮৯"[d]);
 const en=s=>String(s).replace(/[০-৯]/g,d=>"০১২৩৪৫৬৭৮৯".indexOf(d));
 const esc=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-/* নতুন ব্যবহারকারী-দৃশ্যমান লেখা এক জায়গায় */
+
+/* ===== LANGUAGE ===== */
+const LANG_KEY="mb_lang_v1";
+let lang=readStore(LANG_KEY)==="en"?"en":"bn";
+/* Display text dictionary. Data values (units, payment values, statuses, stored product names) are never translated. */
+const I18N={
+  bn:{
+    brand:"মনোহারি বাজার",
+    whatsapp:"হোয়াটসঅ্যাপ",
+    waAria:"হোয়াটসঅ্যাপে মেসেজ করুন",
+    cart:"কার্ট",
+    more:"আরও",
+    allProducts:"সব পণ্য",
+    menuContact:"যোগাযোগ ও ডেলিভারি",
+    menuOrderSheet:"অর্ডার শিট",
+    heroTitle:"আপনার প্রয়োজনের সবকিছু, এক জায়গায়",
+    heroSubtitle:"চাল, ডাল, তেল, সাবান — খুঁজুন, কার্টে যোগ করুন, ঘরে বসে অর্ডার করুন।",
+    searchPlaceholder:"কী খুঁজছেন? যেমন: চাল, সাবান, খাতা",
+    searchAria:"পণ্য খুঁজুন",
+    searchButton:"খুঁজুন",
+    chipsAria:"জনপ্রিয় ধরন",
+    trustCod:"💵 ক্যাশ অন ডেলিভারি",
+    trustCashback:"🎁 বিকাশ/নগদে ২% ক্যাশব্যাক",
+    trustPhone:"📞 ০১৬০৪-১৪৯১৫০",
+    resultsClear:"সব পণ্য দেখুন",
+    resultsText:"“{term}” এর ফলাফল · {count}টি পণ্য",
+    gridError:"পণ্য লোড করা যায়নি। ইন্টারনেট সংযোগ দেখে আবার চেষ্টা করুন।",
+    retry:"আবার চেষ্টা করুন",
+    gridNoMatch:"এই নামে কোনো পণ্য পাওয়া যায়নি।",
+    gridEmpty:"এখনো কোনো পণ্য যোগ করা হয়নি।",
+    add:"যোগ করুন",
+    inCart:"✓ কার্টে আছে",
+    decrease:"কমান",
+    increase:"বাড়ান",
+    outOfStock:"স্টক শেষ",
+    added:"কার্টে যোগ হয়েছে।",
+    ratingAria:"{max} এর মধ্যে {avg} রেটিং, {count} টি রিভিউ",
+    cartTitle:"আপনার কার্ট",
+    cartClose:"কার্ট বন্ধ করুন",
+    cartTotal:"মোট",
+    cartOpenSheet:"অর্ডার শিট খুলুন",
+    cartLoading:"পণ্য লোড হচ্ছে…",
+    cartEmpty:"কার্ট এখনো খালি। পণ্য যোগ করুন।",
+    cartOpenAria:"কার্ট খুলুন",
+    deliveryFree:"অভিনন্দন! আপনি {saved} ডেলিভারি সাশ্রয় করেছেন। সম্পূর্ণ ফ্রি ডেলিভারি!",
+    deliveryDiscount:"আপনি {saved} ডেলিভারি সাশ্রয় করছেন। আর {remain} কিনলে {maxSave} সাশ্রয়—ফ্রি ডেলিভারি!",
+    deliveryBase:"আর {toDiscount} কিনলে ডেলিভারি চার্জ {base} থেকে {discounted} হবে। আর {toFree} কিনলে সম্পূর্ণ ফ্রি ডেলিভারি!",
+    statusOpen0:"এখন খোলা আছে · রাত ১০টা পর্যন্ত",
+    statusOpen1:"১,৫০০ টাকা বা তার বেশি কেনাকাটায় ডেলিভারি ফ্রি",
+    statusOpen2:"বিকাশ/নগদে পেমেন্ট করলে ২% ক্যাশব্যাক",
+    statusLate:"দোকান খোলা আছে · রাত ৯টার পর অর্ডার আগামীকাল সকাল ৮–৯টায় পৌঁছাবে",
+    statusClosed:"এখন বন্ধ · সকাল ৮টায় খুলবে। অর্ডার দিয়ে রাখতে পারেন।",
+    hoursTitle:"খোলা থাকে",
+    hoursText:"প্রতিদিন সকাল ৮টা থেকে রাত ১০টা",
+    deliveryTitle:"ডেলিভারি",
+    deliveryText:"১,০০০ টাকার কম কেনাকাটায় ৫০ টাকা ডেলিভারি। ১,০০০ টাকা থেকে ১,৪৯৯ টাকা পর্যন্ত কেনাকাটায় ৩০ টাকা ডেলিভারি। ১,৫০০ টাকা বা বেশি কেনাকাটায় সম্পূর্ণ ফ্রি ডেলিভারি।",
+    contactTitle:"যোগাযোগ",
+    phoneLabel:"ফোন:",
+    phoneValue:"০১৬০৪-১৪৯১৫০",
+    waLabel:"হোয়াটসঅ্যাপ অর্ডার:",
+    waValue:"০১৯৬৯-৫১৭০৯৯",
+    addressLabel:"ঠিকানা:",
+    addressValue:"গিদ্দা নারায়ণপুর, পুরাতন সমাজ কল্যাণ",
+    footer:"© মনোহারি বাজার। পণ্যের দাম ও প্রাপ্যতা অর্ডারের আগে দোকানে নিশ্চিত করুন।"
+  },
+  en:{
+    brand:"Monohari Bazar",
+    whatsapp:"WhatsApp",
+    waAria:"Message us on WhatsApp",
+    cart:"Cart",
+    more:"More",
+    allProducts:"All products",
+    menuContact:"Contact & delivery",
+    menuOrderSheet:"Order sheet",
+    heroTitle:"Everything you need, in one place",
+    heroSubtitle:"Rice, lentils, oil, soap — search, add to cart, and order from home.",
+    searchPlaceholder:"What are you looking for? e.g. rice, soap, notebook",
+    searchAria:"Search products",
+    searchButton:"Search",
+    chipsAria:"Popular categories",
+    trustCod:"💵 Cash on Delivery",
+    trustCashback:"🎁 2% cashback on bKash/Nagad",
+    trustPhone:"📞 01604-149150",
+    resultsClear:"Show all products",
+    resultsText:"Results for “{term}” · {count} products",
+    gridError:"Could not load products. Check your internet connection and try again.",
+    retry:"Try again",
+    gridNoMatch:"No products found for this search.",
+    gridEmpty:"No products have been added yet.",
+    add:"Add",
+    inCart:"✓ In cart",
+    decrease:"Decrease",
+    increase:"Increase",
+    outOfStock:"Out of stock",
+    added:"added to cart.",
+    ratingAria:"{avg} out of {max}, {count} reviews",
+    cartTitle:"Your cart",
+    cartClose:"Close cart",
+    cartTotal:"Total",
+    cartOpenSheet:"Open order sheet",
+    cartLoading:"Loading products…",
+    cartEmpty:"Your cart is empty. Add some products.",
+    cartOpenAria:"Open cart",
+    deliveryFree:"Congrats! You saved {saved} on delivery. Free delivery unlocked!",
+    deliveryDiscount:"You're saving {saved} on delivery. Spend {remain} more to save {maxSave} and get free delivery!",
+    deliveryBase:"Spend {toDiscount} more and the delivery charge drops from {base} to {discounted}. Spend {toFree} more for free delivery!",
+    statusOpen0:"Open now · until 10 PM",
+    statusOpen1:"Free delivery on orders of ৳1,500 or more",
+    statusOpen2:"2% cashback on bKash/Nagad payments",
+    statusLate:"Open now · orders after 9 PM will arrive tomorrow between 8 AM and 9 AM",
+    statusClosed:"Closed now · opens at 8 AM. You can still place an order.",
+    hoursTitle:"Opening hours",
+    hoursText:"Every day, 8 AM to 10 PM",
+    deliveryTitle:"Delivery",
+    deliveryText:"Orders under ৳1,000: ৳50 delivery. Orders from ৳1,000 to ৳1,499: ৳30 delivery. Orders of ৳1,500 or more: free delivery.",
+    contactTitle:"Contact",
+    phoneLabel:"Phone:",
+    phoneValue:"01604-149150",
+    waLabel:"WhatsApp orders:",
+    waValue:"01969-517099",
+    addressLabel:"Address:",
+    addressValue:"Gidda Narayanpur, Puraton Samaj Kalyan",
+    footer:"© Monohari Bazar. Please confirm prices and availability with the shop before ordering."
+  }
+};
+/* Customer-facing display helpers. bn(n) keeps the old name but returns plain digits in English. */
+const bn=n=>lang==="en"?String(n):bnDigits(n);
+const UNIT_EN={পিস:"pc",কেজি:"kg",লিটার:"L",প্যাকেট:"pack",ডজন:"dozen",বোতল:"bottle",বস্তা:"sack",হালি:"hali (4 pcs)",কেস:"case"};
+function t(key,vars){
+  const table=I18N[lang]||I18N.bn;
+  let text=Object.prototype.hasOwnProperty.call(table,key)?table[key]:I18N.bn[key];
+  if(text===undefined||text===null)text=key;
+  text=String(text);
+  if(vars&&typeof vars==="object"){
+    text=text.replace(/\{([a-zA-Z0-9_]+)\}/g,(match,name)=>Object.prototype.hasOwnProperty.call(vars,name)?String(vars[name]):match);
+  }
+  return text;
+}
+function unitLabelFor(unit,forLang){
+  if(forLang==="en")return UNIT_EN[unit]||unit;
+  return unit;
+}
+function unitLabel(unit){
+  return unitLabelFor(unit,lang);
+}
+function money(n){
+  return lang==="en"?"৳"+bn(n):bn(n)+" টাকা";
+}
+function dateLocale(){
+  return lang==="en"?"en-GB":"bn-BD";
+}
+function pName(product){
+  if(!product)return "";
+  if(lang==="en"&&typeof product.ne==="string"&&product.ne.trim())return product.ne;
+  return product.n||"";
+}
+function pDesc(product){
+  if(!product)return "";
+  if(lang==="en"&&typeof product.de==="string"&&product.de.trim())return product.de;
+  return product.d||"";
+}
+function pCat(product){
+  if(!product)return "";
+  if(lang==="en"&&typeof product.ce==="string"&&product.ce.trim())return product.ce;
+  return product.c||"";
+}
+function applyStaticTranslations(){
+  document.querySelectorAll("[data-i18n]").forEach(el=>{
+    el.textContent=t(el.getAttribute("data-i18n"));
+  });
+  document.querySelectorAll("[data-i18n-placeholder]").forEach(el=>{
+    el.setAttribute("placeholder",t(el.getAttribute("data-i18n-placeholder")));
+  });
+  document.querySelectorAll("[data-i18n-aria-label]").forEach(el=>{
+    el.setAttribute("aria-label",t(el.getAttribute("data-i18n-aria-label")));
+  });
+  document.querySelectorAll("[data-i18n-title]").forEach(el=>{
+    el.setAttribute("title",t(el.getAttribute("data-i18n-title")));
+  });
+}
+function updateLangSwitch(){
+  document.querySelectorAll(".langsw button[data-lang]").forEach(btn=>{
+    btn.setAttribute("aria-pressed",String(btn.getAttribute("data-lang")===lang));
+  });
+}
+const HOME_TITLE_BN=document.title;
+const HOME_TITLE_EN="Monohari Bazar | Everyday essentials";
+function homeDocumentTitle(){
+  return lang==="en"?HOME_TITLE_EN:HOME_TITLE_BN;
+}
+function productDocumentTitle(product){
+  if(!product)return homeDocumentTitle();
+  return lang==="en"?pName(product)+" | Monohari Bazar":product.n+" | মনোহারি বাজার";
+}
+function rerenderOpenProduct(){
+  if(viewingProductId==null)return;
+  const product=P.find(p=>p.id===viewingProductId);
+  const view=$("productView");
+  if(!product||!view||view.hidden)return;
+  stopRelatedCarousel();
+  view.innerHTML=productViewHTML(product);
+  bindGalleryScroll();
+  const relatedWrap=view.querySelector(".rel-wrap");
+  if(relatedWrap)initRelatedCarousel(relatedWrap);
+  document.title=productDocumentTitle(product);
+  if(typeof loadReviews==="function")loadReviews(product.id);
+}
+function setLang(next){
+  if(next!=="bn"&&next!=="en")return;
+  lang=next;
+  writeStore(LANG_KEY,lang);
+  if(document.documentElement)document.documentElement.lang=lang;
+  homeTitle=homeDocumentTitle();
+  document.title=homeTitle;
+  updateLangSwitch();
+  applyStaticTranslations();
+  renderStatusBar();
+  renderHeroChips();
+  grid();
+  render();
+  updateResultsBar();
+  updateDeliveryProgress();
+  updateCustomerAuthBox();
+  if($("sheet")&&$("sheet").classList.contains("on"))sum();
+  rerenderOpenProduct();
+}
+if(lang==="en"){
+  if(document.documentElement)document.documentElement.lang="en";
+  document.title=HOME_TITLE_EN;
+  applyStaticTranslations();
+}
+updateLangSwitch();
+document.addEventListener("click",event=>{
+  const button=event.target&&event.target.closest?event.target.closest(".langsw button[data-lang]"):null;
+  if(!button)return;
+  setLang(button.getAttribute("data-lang"));
+});
+
+/* Data constants used by admin and existing quantity rules; never translated. */
 const STR={
-  add:"যোগ করুন",
-  inCart:"✓ কার্টে আছে",
-  decrease:"কমান",
-  increase:"বাড়ান",
-  outOfStock:"স্টক শেষ",
-  added:"কার্টে যোগ হয়েছে।",
   step:"ধাপ",
-  gram:"গ্রাম",
-  milli:"মিলি",
   kg:"কেজি",
   liter:"লিটার"
 };
@@ -76,20 +306,29 @@ function roundQty(qty){
 function lineTotal(product,qty){
   return Math.round(product.p*qty);
 }
-function formatQty(qty,unit){
+function formatQtyForLang(qty,unit,forLang){
   const value=Number(qty)||0;
+  const digits=n=>forLang==="en"?String(n):bnDigits(n);
   if(unit===STR.kg||unit===STR.liter){
     const isWeight=unit===STR.kg;
-    const smallUnit=isWeight?STR.gram:STR.milli;
-    const wholeUnit=isWeight?STR.kg:STR.liter;
+    const smallUnit=isWeight?(forLang==="en"?"g":"গ্রাম"):(forLang==="en"?"ml":"মিলি");
+    const wholeUnit=isWeight?(forLang==="en"?"kg":STR.kg):(forLang==="en"?"L":STR.liter);
     const small=Math.round(value*1000);
     const whole=Math.floor(small/1000);
     const rest=small%1000;
-    if(whole===0)return bn(rest)+" "+smallUnit;
-    if(rest===0)return bn(whole)+" "+wholeUnit;
-    return bn(whole)+" "+wholeUnit+" "+bn(rest)+" "+smallUnit;
+    if(whole===0)return digits(rest)+" "+smallUnit;
+    if(rest===0)return digits(whole)+" "+wholeUnit;
+    return digits(whole)+" "+wholeUnit+" "+digits(rest)+" "+smallUnit;
   }
-  return unit?bn(value)+" "+unit:bn(value);
+  const unitText=unitLabelFor(unit,forLang);
+  return unit?digits(value)+" "+unitText:digits(value);
+}
+function formatQty(qty,unit){
+  return formatQtyForLang(qty,unit,lang);
+}
+/* Admin lists, CSV and order payload formatting stay in the original Bengali format. */
+function formatQtyBn(qty,unit){
+  return formatQtyForLang(qty,unit,"bn");
 }
 
 const cats=()=>[...new Set(P.map(x=>x.c))];
@@ -145,7 +384,7 @@ function visibleProducts(){
   const needle=q.trim().toLowerCase();
   if(!needle)return P;
   return P.filter(x=>{
-    const haystack=(x.n+" "+x.d+" "+x.c).toLowerCase();
+    const haystack=[x.n,x.d,x.c,x.ne,x.de,x.ce].map(value=>value==null?"":String(value)).join(" ").toLowerCase();
     return haystack.includes(needle);
   });
 }
@@ -155,12 +394,12 @@ function grid(){
     return;
   }
   if(productsState==="error"){
-    $("grid").innerHTML='<div class="empty"><p>পণ্য লোড করা যায়নি। ইন্টারনেট সংযোগ দেখে আবার চেষ্টা করুন।</p><button type="button" id="retryProducts" class="ib">আবার চেষ্টা করুন</button></div>';
+    $("grid").innerHTML=`<div class="empty"><p>${esc(t("gridError"))}</p><button type="button" id="retryProducts" class="ib">${esc(t("retry"))}</button></div>`;
     return;
   }
   const L=visibleProducts();
   if(!L.length){
-    $("grid").innerHTML=q.trim()?'<p class="empty">এই নামে কোনো পণ্য পাওয়া যায়নি।</p>':'<p class="empty">এখনো কোনো পণ্য যোগ করা হয়নি।</p>';
+    $("grid").innerHTML=`<p class="empty">${esc(t(q.trim()?"gridNoMatch":"gridEmpty"))}</p>`;
     return;
   }
   $("grid").innerHTML=L.map(productCardHTML).join("");
@@ -176,8 +415,8 @@ function ratingHTML(product){
     stars+=`<span class="${n<=filled?"on":"off"}" aria-hidden="true">★</span>`;
   }
   const avgText=bn(avg.toFixed(1));
-  const label=`${bn(5)} এর মধ্যে ${avgText} রেটিং, ${bn(stats.count)} টি রিভিউ`;
-  return `<span class="rate-stars" role="img" aria-label="${label}">${stars}</span><span class="rate-num">${avgText}</span><span class="rate-cnt">(${bn(stats.count)})</span>`;
+  const label=t("ratingAria",{max:bn(5),avg:avgText,count:bn(stats.count)});
+  return `<span class="rate-stars" role="img" aria-label="${esc(label)}">${stars}</span><span class="rate-num">${avgText}</span><span class="rate-cnt">(${bn(stats.count)})</span>`;
 }
 /* Load the approved-review summary once per product refresh; errors leave the map empty. */
 async function loadRatingStats(){
@@ -211,10 +450,12 @@ function patchCardRatings(){
 }
 /* কার্ডের মার্কআপ—গ্রিড ও সম্পর্কিত পণ্যের রো দুই জায়গাতেই একই */
 function productCardHTML(product){
-  return `<article class="item" data-id="${esc(product.id)}"><div class="swatch${product.img?" has":""}" style="background:${esc(product.k)}">${product.img?`<img src="${esc(product.img)}" alt="${esc(product.n)}" loading="lazy">`:esc(product.n[0])}</div>
-  <div class="body"><h3><a class="pv-link" href="#product-${esc(product.id)}">${esc(product.n)}</a></h3><small>${esc(product.d||product.c)}</small>
+  const name=pName(product);
+  const description=pDesc(product)||pCat(product);
+  return `<article class="item" data-id="${esc(product.id)}"><div class="swatch${product.img?" has":""}" style="background:${esc(product.k)}">${product.img?`<img src="${esc(product.img)}" alt="${esc(name)}" loading="lazy">`:esc(name[0])}</div>
+  <div class="body"><h3><a class="pv-link" href="#product-${esc(product.id)}">${esc(name)}</a></h3><small>${esc(description)}</small>
   <div class="rate" data-rate>${ratingHTML(product)}</div>
-  <div class="price">${bn(product.p)} টাকা<small> / ${esc(product.u)}</small></div>
+  <div class="price">${money(product.p)}<small> / ${esc(unitLabel(product.u))}</small></div>
   <div class="incart" data-incart>${cardInCartHTML(product)}</div>
   <div class="ctl" data-ctl>${cardControlHTML(product)}</div></div></article>`;
 }
@@ -222,13 +463,13 @@ function productCardHTML(product){
 function cardInCartHTML(product){
   const qty=cart[product.id];
   if(!qty)return "";
-  return `${STR.inCart} · ${bn(lineTotal(product,qty))} টাকা`;
+  return `${t("inCart")} · ${money(lineTotal(product,qty))}`;
 }
 function cardControlHTML(product){
-  if(product.o)return `<button class="add" type="button" disabled>${STR.outOfStock}</button>`;
+  if(product.o)return `<button class="add" type="button" disabled>${t("outOfStock")}</button>`;
   const qty=cart[product.id];
-  if(!qty)return `<button class="add" type="button" data-act="add">${STR.add}</button>`;
-  return `<div class="stepper"><button type="button" data-act="dec" aria-label="${STR.decrease}">−</button><span>${esc(formatQty(qty,product.u))}</span><button type="button" data-act="inc" aria-label="${STR.increase}">+</button></div>`;
+  if(!qty)return `<button class="add" type="button" data-act="add">${t("add")}</button>`;
+  return `<div class="stepper"><button type="button" data-act="dec" aria-label="${esc(t("decrease"))}">−</button><span>${esc(formatQty(qty,product.u))}</span><button type="button" data-act="inc" aria-label="${esc(t("increase"))}">+</button></div>`;
 }
 function refreshCardControl(id){
   const product=P.find(p=>p.id==id);
@@ -275,7 +516,7 @@ function onProductControlClick(event){
     card.classList.add("just-added");
     setTimeout(()=>card.classList.remove("just-added"),650);
     flyToCart(card,flySource);
-    announce(product.n+" "+STR.added);
+    announce(pName(product)+" "+t("added"));
     return;
   }
   if(button.dataset.act==="inc"){
@@ -285,7 +526,7 @@ function onProductControlClick(event){
     add(id,-step);
     bumpCart();
   }
-  if(cart[id])announce(product.n+" — "+formatQty(cart[id],product.u));
+  if(cart[id])announce(pName(product)+" — "+formatQty(cart[id],product.u));
 }
 /* কার্ডের যেকোনো জায়গায় ট্যাপ → #product-ID; স্টেপার/বাটন/লিংক বাদ */
 function onCardNavigateClick(event){
@@ -364,12 +605,12 @@ function render(){
     const qty=cart[id];
     const step=normalizeStep(product.s);
     const total=lineTotal(product,qty);
-    return `<div class="line"><div><strong>${esc(product.n)}</strong><br><small>${bn(product.p)} টাকা / ${esc(product.u)}</small><br><b class="lt">${bn(total)} টাকা</b></div>
-    <div class="qty"><button type="button" data-id="${id}" data-d="${-step}" aria-label="${STR.decrease}">−</button><span>${esc(formatQty(qty,product.u))}</span><button type="button" data-id="${id}" data-d="${step}" aria-label="${STR.increase}">+</button></div></div>`;
+    return `<div class="line"><div><strong>${esc(pName(product))}</strong><br><small>${money(product.p)} / ${esc(unitLabel(product.u))}</small><br><b class="lt">${money(total)}</b></div>
+    <div class="qty"><button type="button" data-id="${id}" data-d="${-step}" aria-label="${esc(t("decrease"))}">−</button><span>${esc(formatQty(qty,product.u))}</span><button type="button" data-id="${id}" data-d="${step}" aria-label="${esc(t("increase"))}">+</button></div></div>`;
   }).join("");
-  const placeholder=productsState==="loading"?"পণ্য লোড হচ্ছে…":"কার্ট এখনো খালি। পণ্য যোগ করুন।";
+  const placeholder=t(productsState==="loading"?"cartLoading":"cartEmpty");
   $("lines").innerHTML=lines||`<div class="empty">${placeholder}</div>`;
-  $("total").textContent=bn(sub())+" টাকা";
+  $("total").textContent=money(sub());
   $("cnt").textContent=bn(ids.length);
   if($("floatCnt"))$("floatCnt").textContent=bn(ids.length);
   if(typeof updateDeliveryProgress==="function")updateDeliveryProgress();
@@ -401,9 +642,13 @@ document.querySelectorAll('input[name="pay"]').forEach(r=>r.addEventListener("ch
 function deliveryFee(){const s=sub();return s>=FREE_DELIVERY_AT?0:(s>=DISCOUNT_AT?DISCOUNT_DELIVERY:BASE_DELIVERY)}
 function updateDeliveryProgress(){
   const s=sub(),f=deliveryFee(),saved=BASE_DELIVERY-f;let msg="";
-  if(s>=FREE_DELIVERY_AT)msg="অভিনন্দন! আপনি ৫০ টাকা ডেলিভারি সাশ্রয় করেছেন। সম্পূর্ণ ফ্রি ডেলিভারি!";
-  else if(s>=DISCOUNT_AT)msg=`আপনি ২০ টাকা ডেলিভারি সাশ্রয় করছেন। আর ${bn(FREE_DELIVERY_AT-s)} টাকা কিনলে ৫০ টাকা সাশ্রয়—ফ্রি ডেলিভারি!`;
-  else msg=`আর ${bn(DISCOUNT_AT-s)} টাকা কিনলে ডেলিভারি চার্জ ৫০ টাকা থেকে ৩০ টাকা হবে। আর ${bn(FREE_DELIVERY_AT-s)} টাকা কিনলে সম্পূর্ণ ফ্রি ডেলিভারি!`;
+  if(s>=FREE_DELIVERY_AT){
+    msg=t("deliveryFree",{saved:money(saved)});
+  }else if(s>=DISCOUNT_AT){
+    msg=t("deliveryDiscount",{saved:money(saved),remain:money(FREE_DELIVERY_AT-s),maxSave:money(BASE_DELIVERY)});
+  }else{
+    msg=t("deliveryBase",{toDiscount:money(DISCOUNT_AT-s),base:money(BASE_DELIVERY),discounted:money(DISCOUNT_DELIVERY),toFree:money(FREE_DELIVERY_AT-s)});
+  }
   const pct=Math.min(100,Math.max(0,s/FREE_DELIVERY_AT*100));
   const block=`${msg}<div class="track"><div class="fill" style="width:${pct}%"></div></div>`;
   if($("deliveryProgress"))$("deliveryProgress").innerHTML=block;
@@ -414,9 +659,9 @@ function sum(){
   const lines=ids.map(id=>{
     const product=P.find(p=>p.id==id);
     if(!product)return "";
-    return `<div><span>${esc(product.n)} × ${esc(formatQty(cart[id],product.u))}</span><span>${bn(lineTotal(product,cart[id]))} টাকা</span></div>`;
+    return `<div><span>${esc(product.n)} × ${esc(formatQtyBn(cart[id],product.u))}</span><span>${bnDigits(lineTotal(product,cart[id]))} টাকা</span></div>`;
   }).join("");
-  $("sum").innerHTML=lines?lines+`<div><span>পণ্যের মোট</span><span>${bn(s)} টাকা</span></div><div><span>ডেলিভারি চার্জ</span><span>${f===0?"বিনামূল্যে":bn(f)+" টাকা"}</span></div><div><span>ডেলিভারি সাশ্রয়</span><span>${bn(BASE_DELIVERY-f)} টাকা</span></div><div style="font-weight:700"><span>সর্বমোট</span><span>${bn(total)} টাকা</span></div>`:"কার্ট খালি। আগে পণ্য যোগ করুন।";
+  $("sum").innerHTML=lines?lines+`<div><span>পণ্যের মোট</span><span>${bnDigits(s)} টাকা</span></div><div><span>ডেলিভারি চার্জ</span><span>${f===0?"বিনামূল্যে":bnDigits(f)+" টাকা"}</span></div><div><span>ডেলিভারি সাশ্রয়</span><span>${bnDigits(BASE_DELIVERY-f)} টাকা</span></div><div style="font-weight:700"><span>সর্বমোট</span><span>${bnDigits(total)} টাকা</span></div>`:"কার্ট খালি। আগে পণ্য যোগ করুন।";
   updateDeliveryProgress();
 }
 
@@ -491,7 +736,7 @@ $("order").onclick=async()=>{
   }
   /* অর্ডার তৈরি */
   const items=ids.map(id=>{const x=P.find(p=>p.id==id);return {id:x.id,name:x.n,qty:cart[id],price:x.p,unit:x.u}});
-  const itemsSummaryText=items.map(i=>`${i.name} × ${formatQty(i.qty,i.unit)} = ${Math.round(Number(i.price)*Number(i.qty))} টাকা`).join("; ");
+  const itemsSummaryText=items.map(i=>`${i.name} × ${formatQtyBn(i.qty,i.unit)} = ${Math.round(Number(i.price)*Number(i.qty))} টাকা`).join("; ");
   let order_code=generateOrderCode();
   const btn=$("order");
   submitting=true;btn.disabled=true;btn.textContent="অর্ডার পাঠানো হচ্ছে...";
@@ -537,8 +782,8 @@ $("order").onclick=async()=>{
 /* অর্ডার নিশ্চিত হওয়ার পর দেখানো স্ক্রিন */
 function showOrderDone(o){
   $("doneSummary").innerHTML=`<div><span>অর্ডার নম্বর</span><span class="code">${esc(o.code)}</span></div>
-    <div><span>মোবাইল নম্বর</span><span>${esc(bn(o.phone))}</span></div>
-    <div style="font-weight:700"><span>মোট পরিশোধযোগ্য</span><span>${bn(o.total)} টাকা</span></div>`;
+    <div><span>মোবাইল নম্বর</span><span>${esc(bnDigits(o.phone))}</span></div>
+    <div style="font-weight:700"><span>মোট পরিশোধযোগ্য</span><span>${bnDigits(o.total)} টাকা</span></div>`;
   $("checkoutBody").hidden=true;$("orderDone").hidden=false;
   $("shtitle").textContent="অর্ডার নিশ্চিত";
   $("sheet").scrollTop=0;
@@ -848,10 +1093,10 @@ function aList(){
   renderCategoryChips();
   $("alist").innerHTML=P.length?P.map(x=>{
     const step=normalizeStep(x.s);
-    const stepNote=step!==1?" · "+STR.step+": "+esc(formatQty(step,x.u)):"";
-    const firstNote=x.fq>0?" · প্রথমবার: "+esc(formatQty(x.fq,x.u)):"";
-    const imNote=x.im&&x.im.length>1?" · ছবি: "+bn(x.im.length):"";
-    return `<div class="arow">${x.img?`<img src="${esc(x.img)}" alt="">`:`<span class="th" style="background:${esc(x.k)}">${esc(x.n[0])}</span>`}<div class="t"><strong>${esc(x.n)}</strong>${x.o?'<span class="badge off">স্টক শেষ</span>':'<span class="badge ok">স্টকে আছে</span>'}<br><small>${bn(x.p)} টাকা / ${esc(x.u)}, ${esc(x.c)}${stepNote}${firstNote}${imNote}</small></div><button class="ib" data-e="${x.id}">সম্পাদনা</button><button class="ib" data-x="${x.id}">মুছুন</button></div>`;
+    const stepNote=step!==1?" · "+STR.step+": "+esc(formatQtyBn(step,x.u)):"";
+    const firstNote=x.fq>0?" · প্রথমবার: "+esc(formatQtyBn(x.fq,x.u)):"";
+    const imNote=x.im&&x.im.length>1?" · ছবি: "+bnDigits(x.im.length):"";
+    return `<div class="arow">${x.img?`<img src="${esc(x.img)}" alt="">`:`<span class="th" style="background:${esc(x.k)}">${esc(x.n[0])}</span>`}<div class="t"><strong>${esc(x.n)}</strong>${x.o?'<span class="badge off">স্টক শেষ</span>':'<span class="badge ok">স্টকে আছে</span>'}<br><small>${bnDigits(x.p)} টাকা / ${esc(x.u)}, ${esc(x.c)}${stepNote}${firstNote}${imNote}</small></div><button class="ib" data-e="${x.id}">সম্পাদনা</button><button class="ib" data-x="${x.id}">মুছুন</button></div>`;
   }).join(""):'<p class="empty">তালিকা খালি।</p>';
 }
 
@@ -891,13 +1136,13 @@ function updateStepPreview(){
     stepBox.textContent="সঠিক সংখ্যা দিন (গ্রাম/মিলির ক্ষেত্রে ৫০ বা তার বেশি, ১০ এর গুণিতক, যেমন ৫০, ১০০, ২৫০; অন্যথায় ০.০৫ থেকে ৯৯৯)";
     stepBox.classList.add("bad");
   }else{
-    stepBox.textContent="ক্রেতা প্রতিবার বাড়াবে/কমাবে: "+formatQty(step,unit);
+    stepBox.textContent="ক্রেতা প্রতিবার বাড়াবে/কমাবে: "+formatQtyBn(step,unit);
     stepBox.classList.remove("bad");
   }
   const firstBox=$("afirstPreview");
   const firstText=$("afirst").value.trim();
   if(!firstText){
-    firstBox.textContent="খালি থাকলে প্রথমবার "+formatQty(firstQtyFor({s:step,fq:0}),unit)+" যোগ হবে";
+    firstBox.textContent="খালি থাকলে প্রথমবার "+formatQtyBn(firstQtyFor({s:step,fq:0}),unit)+" যোগ হবে";
     firstBox.classList.remove("bad");
     return;
   }
@@ -907,7 +1152,7 @@ function updateStepPreview(){
     firstBox.classList.add("bad");
     return;
   }
-  firstBox.textContent="প্রথমবার যোগ হবে: "+formatQty(first,unit);
+  firstBox.textContent="প্রথমবার যোগ হবে: "+formatQtyBn(first,unit);
   firstBox.classList.remove("bad");
 }
 $("astep").addEventListener("input",updateStepPreview);
@@ -942,7 +1187,7 @@ function getStepPresets(unit){
   const values=measure?[50,100,250,500,1000,2000,5000]:[1,2,6,12];
   return values.map(v=>({
     v,
-    label:measure?formatQty(v/1000,unit):bn(v)+" "+unit
+    label:measure?formatQtyBn(v/1000,unit):bnDigits(v)+" "+unit
   }));
 }
 /* ইনপুটে লেখা মানের সঙ্গে চিপের মান মিললে চিপটি হাইলাইট হয় */
@@ -998,7 +1243,7 @@ function renderAdminImages(){
   if(!box)return;
   box.innerHTML=adminImages.map((item,i)=>{
     const src=item.url||item.preview||"";
-    const alt="পণ্যের ছবি "+bn(i+1);
+    const alt="পণ্যের ছবি "+bnDigits(i+1);
     return `<div class="img-thumb">${i===0?'<span class="img-cover-tag">কভার</span>':""}<img src="${esc(src)}" alt="${esc(alt)}"><button type="button" class="img-remove" data-rm="${i}" aria-label="ছবি সরান">×</button><button type="button" class="img-cover-btn" data-cover="${i}"${i===0?" hidden":""}>কভার করুন</button></div>`;
   }).join("");
 }
@@ -1114,7 +1359,7 @@ $("asave").onclick=async()=>{
     }
     firstQty=value;
   }
-  if(isMeasureUnit(unit)&&step>=100&&!window.confirm("ক্রেতা প্রতিবার "+formatQty(step,unit)+" করে কিনতে পারবেন। ঠিক আছে?"))return;
+  if(isMeasureUnit(unit)&&step>=100&&!window.confirm("ক্রেতা প্রতিবার "+formatQtyBn(step,unit)+" করে কিনতে পারবেন। ঠিক আছে?"))return;
   const saveBtn=$("asave");
   saveBtn.disabled=true;
   const totalUploads=adminImages.filter(item=>item.file).length;
@@ -1127,7 +1372,7 @@ $("asave").onclick=async()=>{
         continue;
       }
       uploadIndex++;
-      $("aerr").textContent="ছবি আপলোড হচ্ছে ("+bn(uploadIndex)+"/"+bn(totalUploads)+")…";
+      $("aerr").textContent="ছবি আপলোড হচ্ছে ("+bnDigits(uploadIndex)+"/"+bnDigits(totalUploads)+")…";
       const blob=await shrink(item.file);
       const path=`${Date.now()}-${Math.random().toString(36).slice(2)}.jpg`;
       const {error}=await sb.storage.from("product-images").upload(path,blob,{contentType:"image/jpeg",upsert:true});
@@ -1188,16 +1433,16 @@ function ordersSelectFocused(){
 function renderOrderFilters(){
   const box=$("ofilters");
   if(!box)return;
-  const chips=[`<button type="button" class="chip${orderFilter==="all"?" selected":""}" data-f="all">সব (${bn(orders.length)})</button>`];
+  const chips=[`<button type="button" class="chip${orderFilter==="all"?" selected":""}" data-f="all">সব (${bnDigits(orders.length)})</button>`];
   ORDER_STATUSES.forEach(status=>{
     const count=orders.filter(o=>orderStatusOf(o)===status).length;
-    chips.push(`<button type="button" class="chip${orderFilter===status?" selected":""}" data-f="${status}">${esc(STATUS_BN[status])} (${bn(count)})</button>`);
+    chips.push(`<button type="button" class="chip${orderFilter===status?" selected":""}" data-f="${status}">${esc(STATUS_BN[status])} (${bnDigits(count)})</button>`);
   });
   box.innerHTML=chips.join("");
 }
 function updateOrdersTabLabel(){
   const pending=pendingOrderCount();
-  $("tabOrders").textContent="অর্ডারসমূহ"+(pending?" ("+bn(pending)+")":"");
+  $("tabOrders").textContent="অর্ডারসমূহ"+(pending?" ("+bnDigits(pending)+")":"");
 }
 async function loadOrders(options){
   const silent=!!(options&&options.silent);
@@ -1227,16 +1472,16 @@ function oList(){
     const its=orderItems(o);
     const tel=normalizePhone(o.phone||"");
     const status=orderStatusOf(o);
-    const rows=its.map(i=>`<div><span>${esc(i.name)} × ${esc(formatQty(i.qty,i.unit))}</span><span>${bn(Math.round(Number(i.price)*Number(i.qty)))} টাকা</span></div>`).join("");
+    const rows=its.map(i=>`<div><span>${esc(i.name)} × ${esc(formatQtyBn(i.qty,i.unit))}</span><span>${bnDigits(Math.round(Number(i.price)*Number(i.qty)))} টাকা</span></div>`).join("");
     return `<article class="ocard">
       <div class="ohead"><span class="code">${esc(o.order_code||"—")}</span><span class="meta">${esc(orderWhen(o))}</span></div>
       <div class="meta"><strong>${esc(o.customer_name||"")}</strong> • <a href="tel:${esc(tel)}" style="color:inherit">${esc(o.phone||"")}</a>${o.customer_email?"<br>"+esc(o.customer_email):""}<br>${esc(o.address||"")}</div>
       ${rows?`<div class="oitems">${rows}</div>`:""}
       <div class="oitems">
-        <div><span>পণ্যের মোট</span><span>${bn(Number(o.subtotal)||0)} টাকা</span></div>
-        <div><span>ডেলিভারি চার্জ</span><span>${Number(o.delivery_fee)?"৳ "+bn(Number(o.delivery_fee)):"বিনামূল্যে"}</span></div>
-        ${Number(o.cashback)?`<div><span>ক্যাশব্যাক</span><span>${bn(Number(o.cashback))} টাকা</span></div>`:""}
-        <div style="font-weight:700"><span>সর্বমোট</span><span>${bn(Number(o.total)||0)} টাকা</span></div>
+        <div><span>পণ্যের মোট</span><span>${bnDigits(Number(o.subtotal)||0)} টাকা</span></div>
+        <div><span>ডেলিভারি চার্জ</span><span>${Number(o.delivery_fee)?"৳ "+bnDigits(Number(o.delivery_fee)):"বিনামূল্যে"}</span></div>
+        ${Number(o.cashback)?`<div><span>ক্যাশব্যাক</span><span>${bnDigits(Number(o.cashback))} টাকা</span></div>`:""}
+        <div style="font-weight:700"><span>সর্বমোট</span><span>${bnDigits(Number(o.total)||0)} টাকা</span></div>
       </div>
       <div class="meta" style="margin-top:8px">পেমেন্ট: ${esc(o.payment_method||"")}${o.trx_id?" • TrxID: "+esc(o.trx_id):""}${o.delivery_note?"<br>নির্দেশনা: "+esc(o.delivery_note):""}</div>
       <div class="ostatus"><label>স্ট্যাটাস</label>
@@ -1286,7 +1531,7 @@ function exportOrdersCsv(){
   const head=["Order Code","Created At","Customer","Phone","Email","Address","Items","Subtotal","Delivery Fee","Cashback","Total","Payment","TrxID","Note","Status"];
   const rows=[head.map(csvCell).join(",")];
   orders.forEach(o=>{
-    const its=orderItems(o).map(i=>`${i.name} x ${formatQty(i.qty,i.unit)} = ${Math.round(Number(i.price)*Number(i.qty))}`).join(" | ");
+    const its=orderItems(o).map(i=>`${i.name} x ${formatQtyBn(i.qty,i.unit)} = ${Math.round(Number(i.price)*Number(i.qty))}`).join(" | ");
     let when="";
     try{when=o.created_at?new Date(o.created_at).toLocaleString("en-GB",{timeZone:"Asia/Dhaka"}):""}catch(e){when=o.created_at||""}
     rows.push([o.order_code,when,o.customer_name,o.phone,o.customer_email,o.address,its,o.subtotal,o.delivery_fee,o.cashback,o.total,o.payment_method,o.trx_id,o.delivery_note,o.status].map(csvCell).join(","));
@@ -1297,7 +1542,7 @@ function exportOrdersCsv(){
   a.download="monohari-orders-"+new Date().toISOString().slice(0,10)+".csv";
   document.body.appendChild(a);a.click();a.remove();
   setTimeout(()=>URL.revokeObjectURL(a.href),3000);
-  oMsg(bn(orders.length)+"টি অর্ডার CSV ফাইলে এক্সপোর্ট হয়েছে।",true);
+  oMsg(bnDigits(orders.length)+"টি অর্ডার CSV ফাইলে এক্সপোর্ট হয়েছে।",true);
 }
 /* ── রিভিউ ব্যবস্থাপনা (এডমিন → রিভিউ) ── */
 let adminReviews=[];
@@ -1341,12 +1586,12 @@ function renderReviewFilters(){
     ["rejected","বাতিল",counts.rejected],
     ["all","সব",adminReviews.length]
   ];
-  box.innerHTML=items.map(item=>`<button type="button" class="chip${adminReviewFilter===item[0]?" selected":""}" data-f="${item[0]}">${esc(item[1])} (${bn(item[2])})</button>`).join("");
+  box.innerHTML=items.map(item=>`<button type="button" class="chip${adminReviewFilter===item[0]?" selected":""}" data-f="${item[0]}">${esc(item[1])} (${bnDigits(item[2])})</button>`).join("");
 }
 function updateReviewsTabLabel(){
   const tab=$("tabReviews");
   if(!tab)return;
-  tab.textContent="রিভিউ"+(adminReviewPendingCount?" ("+bn(adminReviewPendingCount)+")":"");
+  tab.textContent="রিভিউ"+(adminReviewPendingCount?" ("+bnDigits(adminReviewPendingCount)+")":"");
 }
 function adminReviewCardHTML(review){
   const id=review&&review.id!=null?review.id:"";
@@ -1569,9 +1814,12 @@ function renderHeroChips(){
   const top=[...counts.entries()]
     .sort((a,b)=>b[1]-a[1])
     .slice(0,6);
-  container.innerHTML=top.map(([name])=>`<button class="hero-chip" type="button" data-q="${esc(name)}">${esc(name)}</button>`).join("");
+  container.innerHTML=top.map(([key])=>{
+    const sample=P.find(x=>x.c===key);
+    const label=sample?pCat(sample):key;
+    return `<button class="hero-chip" type="button" data-q="${esc(label)}">${esc(label)}</button>`;
+  }).join("");
 }
-
 function updateResultsBar(){
   const bar=$("resultsBar");
   const text=$("resultsText");
@@ -1583,10 +1831,9 @@ function updateResultsBar(){
     return;
   }
   const count=visibleProducts().length;
-  text.textContent="“"+term+"” এর ফলাফল · "+bn(count)+"টি পণ্য";
+  text.textContent=t("resultsText",{term,count:bn(count)});
   bar.hidden=false;
 }
-
 function bindHeroSearch(){
   const form=$("heroSearchForm");
   const input=$("heroSearch");
@@ -1631,13 +1878,9 @@ function bindHeroSearch(){
 /* ── LIVE STATUS BAR ──────────────────────────────────────────
    #statusBar / #statusText / .status-dot | index.html
    সময় সবসময় বাংলাদেশ (Asia/Dhaka); ডিভাইসের টাইমজোন ব্যবহার হয় না। */
-const STATUS_OPEN_MESSAGES=[
-  "এখন খোলা আছে · রাত ১০টা পর্যন্ত",
-  "১,৫০০ টাকা বা তার বেশি কেনাকাটায় ডেলিভারি ফ্রি",
-  "বিকাশ/নগদে পেমেন্ট করলে ২% ক্যাশব্যাক"
-];
-const STATUS_LATE_MESSAGE="দোকান খোলা আছে · রাত ৯টার পর অর্ডার আগামীকাল সকাল ৮–৯টায় পৌঁছাবে";
-const STATUS_CLOSED_MESSAGE="এখন বন্ধ · সকাল ৮টায় খুলবে। অর্ডার দিয়ে রাখতে পারেন।";
+const STATUS_OPEN_MESSAGES=["statusOpen0","statusOpen1","statusOpen2"];
+const STATUS_LATE_MESSAGE="statusLate";
+const STATUS_CLOSED_MESSAGE="statusClosed";
 let statusRefreshTimer=null;
 let statusRotateTimer=null;
 let statusFadeTimer=null;
@@ -1663,7 +1906,7 @@ function rotateStatusMessage(){
   statusMessageIndex=(statusMessageIndex+1)%STATUS_OPEN_MESSAGES.length;
   text.classList.add("fade");
   statusFadeTimer=setTimeout(()=>{
-    text.textContent=STATUS_OPEN_MESSAGES[statusMessageIndex];
+    text.textContent=t(STATUS_OPEN_MESSAGES[statusMessageIndex]);
     text.classList.remove("fade");
   },220);
 }
@@ -1682,17 +1925,17 @@ function renderStatusBar(){
     bar.dataset.state="open";
     dot.classList.add("is-open");
     statusMessageIndex=0;
-    text.textContent=STATUS_OPEN_MESSAGES[0];
+    text.textContent=t(STATUS_OPEN_MESSAGES[0]);
     if(!reducedMotion){
       statusRotateTimer=setInterval(rotateStatusMessage,4000);
     }
   }else if(hour===21){
     bar.dataset.state="late";
     dot.classList.add("is-warn");
-    text.textContent=STATUS_LATE_MESSAGE;
+    text.textContent=t(STATUS_LATE_MESSAGE);
   }else{
     bar.dataset.state="closed";
-    text.textContent=STATUS_CLOSED_MESSAGE;
+    text.textContent=t(STATUS_CLOSED_MESSAGE);
   }
   statusRefreshTimer=setInterval(renderStatusBar,60000);
 }
@@ -1704,7 +1947,7 @@ let pendingProductId=null;
 let viewingProductId=null;
 let productNavFromSite=false;
 let homeScrollY=0;
-let homeTitle=document.title;
+let homeTitle=homeDocumentTitle();
 
 const RELATED_MAX=10;
 const RELATED_AUTOPLAY_MS=2500;
@@ -1755,7 +1998,7 @@ function productGalleryHTML(product){
 
 function productInfoHTML(product){
   const out=!!product.o;
-  const stock=out?`<span class="pv-stock off">${STR.outOfStock}</span>`:`<span class="pv-stock ok">স্টকে আছে</span>`;
+  const stock=out?`<span class="pv-stock off">${t("outOfStock")}</span>`:`<span class="pv-stock ok">স্টকে আছে</span>`;
   const phoneLink=document.querySelector('a[href^="tel:"]');
   const waLink=document.querySelector('a[href*="wa.me/"]');
   const phone=phoneLink?(phoneLink.getAttribute("href")||"").replace(/^tel:/,""):"";
@@ -2126,7 +2369,7 @@ function openProduct(id){
       title.focus();
     }
   }
-  document.title=product.n+" | মনোহারি বাজার";
+  document.title=productDocumentTitle(product);
   loadReviews(product.id);
 }
 
@@ -2143,7 +2386,7 @@ function closeProduct(){
   relatedForView=[];
   const back=$("backBtn");
   if(back)back.hidden=true;
-  document.title=homeTitle||"মনোহারি বাজার | নিত্যপ্রয়োজনীয় সবকিছু";
+  document.title=homeTitle||homeDocumentTitle();
   if(wasViewing)window.scrollTo(0,homeScrollY);
   productNavFromSite=false;
 }
@@ -2266,7 +2509,7 @@ function reviewStarsHTML(value){
   for(let n=1;n<=5;n++){
     stars+=`<span class="rv-star${n<=filled?" on":""}" aria-hidden="true">${n<=filled?"★":"☆"}</span>`;
   }
-  return `<span class="rv-stars" role="img" aria-label="${bn(5)} এর মধ্যে ${bn(filled)}">${stars}</span>`;
+  return `<span class="rv-stars" role="img" aria-label="${bnDigits(5)} এর মধ্যে ${bnDigits(filled)}">${stars}</span>`;
 }
 
 function reviewFirstName(value){
