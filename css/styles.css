@@ -278,6 +278,8 @@ section{padding:34px 0}.grid{gap:16px}.item{border:1px solid #e9e9e9;border-radi
 #asave{width:100%;min-height:48px;background:#16803c;color:#fff;border:0;border-radius:12px;font-weight:700}
 #acancel,#apub{width:100%;min-height:44px;background:#fff;border:1px solid #ccc;border-radius:12px;color:#111}
 .arow .ib{min-height:36px}
+/* ===== ADMIN ENGLISH FIELDS ===== */
+#aenPending{margin:0 0 8px;font-size:13px;color:#626262}
 /* ===== ADMIN IMAGES ===== */
 .img-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:8px}
 .img-thumb{position:relative;aspect-ratio:1/1;border:1px solid #e5e5e5;border-radius:10px;overflow:hidden;background:#fff}

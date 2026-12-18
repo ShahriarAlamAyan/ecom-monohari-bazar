@@ -3,6 +3,8 @@ const BASE_DELIVERY=50,DISCOUNT_DELIVERY=30,FREE_DELIVERY_AT=1500,DISCOUNT_AT=10
 /* পণ্য শুধু Supabase থেকে আসে—কোনো ডেমো/ফেক তালিকা নেই */
 let P=[];
 let productsState="loading";
+/* Bengali category -> most frequent English category name among its products */
+let categoryEnMap={};
 /* Approved review summary per product id: { count, avg }. Loaded after products. */
 let ratingStats={};
 const $=id=>document.getElementById(id);
@@ -396,8 +398,39 @@ function pDesc(product){
 }
 function pCat(product){
   if(!product)return "";
-  if(lang==="en"&&typeof product.ce==="string"&&product.ce.trim())return product.ce;
+  if(lang==="en"){
+    if(typeof product.ce==="string"&&product.ce.trim())return product.ce;
+    if(categoryEnMap[product.c])return categoryEnMap[product.c];
+  }
   return product.c||"";
+}
+function pDetails(product){
+  if(!product)return "";
+  if(lang==="en"&&typeof product.dte==="string"&&product.dte.trim())return product.dte;
+  return product.dt||"";
+}
+/* Map each Bengali category to the most frequent non-empty English category among its products (first wins ties). */
+function rebuildCategoryEnMap(){
+  const byCategory=new Map();
+  P.forEach(x=>{
+    const ce=typeof x.ce==="string"?x.ce.trim():"";
+    if(!ce||!x.c)return;
+    if(!byCategory.has(x.c))byCategory.set(x.c,new Map());
+    const counts=byCategory.get(x.c);
+    counts.set(ce,(counts.get(ce)||0)+1);
+  });
+  const next={};
+  byCategory.forEach((counts,cat)=>{
+    let best="",bestCount=0;
+    counts.forEach((count,value)=>{
+      if(count>bestCount){
+        best=value;
+        bestCount=count;
+      }
+    });
+    if(best)next[cat]=best;
+  });
+  categoryEnMap=next;
 }
 /* Numbers that appear inside translated static text (for example the payment note) */
 function commaNumber(n){
@@ -651,7 +684,7 @@ function visibleProducts(){
   const needle=q.trim().toLowerCase();
   if(!needle)return P;
   return P.filter(x=>{
-    const haystack=[x.n,x.d,x.c,x.ne,x.de,x.ce].map(value=>value==null?"":String(value)).join(" ").toLowerCase();
+    const haystack=[x.n,x.d,x.c,x.ne,x.de,x.ce,categoryEnMap[x.c]].map(value=>value==null?"":String(value)).join(" ").toLowerCase();
     return haystack.includes(needle);
   });
 }
@@ -1127,8 +1160,9 @@ async function refreshProducts(){
   productsState="ready";
   P=(data||[]).map(x=>{
     const im=Array.isArray(x.images)&&x.images.length?x.images:(x.image_url?[x.image_url]:[]);
-    return {id:x.id,n:x.name,c:x.category,u:x.unit,p:Number(x.price),d:x.description||"",dt:x.details||"",k:x.color||"#216344",img:im[0]||"",im,o:!!x.out_of_stock,s:normalizeStep(x.step),fq:Number(x.first_qty)||0};
+    return {id:x.id,n:x.name,c:x.category,u:x.unit,p:Number(x.price),d:x.description||"",dt:x.details||"",ne:x.name_en||"",de:x.description_en||"",dte:x.details_en||"",ce:x.category_en||"",k:x.color||"#216344",img:im[0]||"",im,o:!!x.out_of_stock,s:normalizeStep(x.step),fq:Number(x.first_qty)||0};
   });
+  rebuildCategoryEnMap();
   applyAll();
 }
 /* Admin login dialog (#loginDialog): credentials are entered in the modal form */
@@ -1369,6 +1403,7 @@ function resumeAfterSignIn(){
   setCheckoutMessage(customerUser?"authOk":"authFail");
 }
 function applyAll(){
+  rebuildCategoryEnMap();
   for(const id of Object.keys(cart)){
     const product=P.find(p=>p.id==id);
     if(!product){
@@ -1394,12 +1429,21 @@ function applyAll(){
 }
 function aList(){
   renderCategoryChips();
+  renderEnCategoryChips();
+  const missingEn=P.filter(x=>!(typeof x.ne==="string"&&x.ne.trim())).length;
+  const pendingBox=$("aenPending");
+  if(pendingBox){
+    pendingBox.hidden=missingEn<=0;
+    pendingBox.textContent=missingEn>0?"ইংরেজি নাম বাকি: "+bnDigits(missingEn)+" টি":"";
+  }
   $("alist").innerHTML=P.length?P.map(x=>{
     const step=normalizeStep(x.s);
     const stepNote=step!==1?" · "+STR.step+": "+esc(formatQtyBn(step,x.u)):"";
     const firstNote=x.fq>0?" · প্রথমবার: "+esc(formatQtyBn(x.fq,x.u)):"";
     const imNote=x.im&&x.im.length>1?" · ছবি: "+bnDigits(x.im.length):"";
-    return `<div class="arow">${x.img?`<img src="${esc(x.img)}" alt="">`:`<span class="th" style="background:${esc(x.k)}">${esc(x.n[0])}</span>`}<div class="t"><strong>${esc(x.n)}</strong>${x.o?'<span class="badge off">স্টক শেষ</span>':'<span class="badge ok">স্টকে আছে</span>'}<br><small>${bnDigits(x.p)} টাকা / ${esc(x.u)}, ${esc(x.c)}${stepNote}${firstNote}${imNote}</small></div><button class="ib" data-e="${x.id}">সম্পাদনা</button><button class="ib" data-x="${x.id}">মুছুন</button></div>`;
+    const hasEn=typeof x.ne==="string"&&x.ne.trim();
+    const enBadge=hasEn?'<span class="badge ok">EN ✓</span>':"";
+    return `<div class="arow">${x.img?`<img src="${esc(x.img)}" alt="">`:`<span class="th" style="background:${esc(x.k)}">${esc(x.n[0])}</span>`}<div class="t"><strong>${esc(x.n)}</strong>${x.o?'<span class="badge off">স্টক শেষ</span>':'<span class="badge ok">স্টকে আছে</span>'}${enBadge}<br><small>${bnDigits(x.p)} টাকা / ${esc(x.u)}, ${esc(x.c)}${stepNote}${firstNote}${imNote}</small></div><button class="ib" data-e="${x.id}">সম্পাদনা</button><button class="ib" data-x="${x.id}">মুছুন</button></div>`;
   }).join(""):'<p class="empty">তালিকা খালি।</p>';
 }
 
@@ -1516,6 +1560,7 @@ $("acChips").addEventListener("click",event=>{
   if(!chip)return;
   $("ac").value=chip.dataset.v||"";
   renderCategoryChips();
+  prefillEnCategory();
 });
 $("astepChips").addEventListener("click",event=>{
   const chip=event.target.closest(".chip");
@@ -1527,7 +1572,46 @@ $("afirstChips").addEventListener("click",event=>{
   if(!chip)return;
   applyChipValue("afirst",chip.dataset.v||"");
 });
-$("ac").addEventListener("input",renderCategoryChips);
+/* ── ADMIN ENGLISH FIELDS ─────────────────────────────────────
+   #anen / #acen / #acenChips / #adnen / #adten / #aenPending | index.html
+   অ্যাডমিনের ঐচ্ছিক ইংরেজি তথ্য; খালি থাকলে ক্রেতা বাংলা লেখাই দেখবে। */
+function englishCategoryNames(){
+  const names=new Set();
+  P.forEach(x=>{
+    const ce=typeof x.ce==="string"?x.ce.trim():"";
+    if(ce)names.add(ce);
+  });
+  Object.keys(categoryEnMap).forEach(cat=>{
+    const value=categoryEnMap[cat];
+    if(value)names.add(value);
+  });
+  return [...names].sort((a,b)=>a.localeCompare(b,"en"));
+}
+function renderEnCategoryChips(){
+  const box=$("acenChips");
+  if(!box)return;
+  const current=$("acen").value.trim();
+  box.innerHTML=englishCategoryNames().map(value=>`<button type="button" class="chip${value===current?" selected":""}" data-v="${esc(value)}">${esc(value)}</button>`).join("");
+}
+/* Fill #acen from the category map only when it is empty; never overwrite typed text. */
+function prefillEnCategory(){
+  const input=$("acen");
+  if(!input)return;
+  const mapped=categoryEnMap[$("ac").value.trim()];
+  if(!input.value.trim()&&mapped)input.value=mapped;
+  renderEnCategoryChips();
+}
+$("acenChips").addEventListener("click",event=>{
+  const chip=event.target.closest(".chip");
+  if(!chip)return;
+  $("acen").value=chip.dataset.v||"";
+  renderEnCategoryChips();
+});
+$("acen").addEventListener("input",renderEnCategoryChips);
+$("ac").addEventListener("input",()=>{
+  renderCategoryChips();
+  prefillEnCategory();
+});
 $("astep").addEventListener("input",renderStepChips);
 $("afirst").addEventListener("input",renderStepChips);
 
@@ -1572,7 +1656,7 @@ function resetForm(){
   editing=null;
   adminImages.forEach(revokeAdminImage);
   adminImages=[];
-  ["an","ac","ap","ad2","adt"].forEach(i=>$(i).value="");
+  ["an","ac","ap","ad2","adt","anen","acen","adnen","adten"].forEach(i=>$(i).value="");
   $("ai").value="";
   $("au").value="পিস";
   adminUnitClass=unitClass($("au").value);
@@ -1581,6 +1665,7 @@ function resetForm(){
   updateUnitHints();
   updateStepPreview();
   renderCategoryChips();
+  renderEnCategoryChips();
   $("as").checked=true;
   renderAdminImages();
   $("aft").textContent="নতুন পণ্য যোগ করুন";
@@ -1609,6 +1694,11 @@ $("alist").onclick=e=>{const b=e.target.closest("button");if(!b)return;
     renderStepChips();
     $("ad2").value=x.d||"";
     $("adt").value=x.dt||"";
+    $("anen").value=x.ne||"";
+    $("acen").value=x.ce||"";
+    $("adnen").value=x.de||"";
+    $("adten").value=x.dte||"";
+    renderEnCategoryChips();
     $("as").checked=!x.o;
     renderAdminImages();
     $("aft").textContent="সম্পাদনা: "+x.n;
@@ -1690,7 +1780,11 @@ $("asave").onclick=async()=>{
   }
   const old=P.find(x=>x.id===editing);
   const details=$("adt").value.trim();
-  const it={name:n,category:c,unit,price:p,step,first_qty:firstQty,description:$("ad2").value.trim(),details:details||null,color:old?old.k:KS[P.length%KS.length],image_url:urls[0]||null,images:urls,out_of_stock:!$("as").checked};
+  const nameEn=$("anen").value.trim();
+  const categoryEn=$("acen").value.trim();
+  const descriptionEn=$("adnen").value.trim();
+  const detailsEn=$("adten").value.trim();
+  const it={name:n,category:c,unit,price:p,step,first_qty:firstQty,description:$("ad2").value.trim(),details:details||null,name_en:nameEn||null,description_en:descriptionEn||null,details_en:detailsEn||null,category_en:categoryEn||null,color:old?old.k:KS[P.length%KS.length],image_url:urls[0]||null,images:urls,out_of_stock:!$("as").checked};
   $("aerr").textContent="সংরক্ষণ হচ্ছে...";
   const result=old?await sb.from("products").update(it).eq("id",old.id):await sb.from("products").insert(it);
   if(result.error){
@@ -1699,7 +1793,7 @@ $("asave").onclick=async()=>{
     return;
   }
   saveBtn.disabled=false;
-  resetForm();await refreshProducts();aList();$("aerr").textContent="পণ্য অনলাইনে সংরক্ষিত হয়েছে—ক্রেতারা দেখতে পাবেন।";
+  resetForm();await refreshProducts();rebuildCategoryEnMap();grid();aList();$("aerr").textContent="পণ্য অনলাইনে সংরক্ষিত হয়েছে—ক্রেতারা দেখতে পাবেন।";
 };
 $("apub").textContent="অনলাইন পণ্য তালিকা রিফ্রেশ করুন";
 $("apub").onclick=async()=>{await refreshProducts();aList();$("aerr").textContent="সার্ভারের পণ্য তালিকা আপডেট হয়েছে।";};
@@ -2339,7 +2433,7 @@ function productInfoHTML(product){
 function productDetailsHTML(product){
   const description=pDesc(product);
   const lead=description?`<p class="pv-lead">${esc(description)}</p>`:"";
-  const lines=String(product.dt||"").replace(/\r\n?/g,"\n").split("\n").map(line=>line.trim()).filter(Boolean);
+  const lines=String(pDetails(product)||"").replace(/\r\n?/g,"\n").split("\n").map(line=>line.trim()).filter(Boolean);
   const body=lines.length?`<div class="pv-desc">${lines.map(line=>`<p>${esc(line)}</p>`).join("")}</div>`:"";
   const minQty=formatQty(normalizeStep(product.s),product.u);
   return `<section class="pv-card pv-details">

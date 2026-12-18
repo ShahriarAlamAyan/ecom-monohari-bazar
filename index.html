@@ -167,6 +167,15 @@
       <small class="hint">প্রথম ছবিটিই পণ্যের কভার। অন্য ছবিকে কভার করতে 'কভার করুন' চাপুন।</small>
     </section>
     <section class="acard">
+      <h4>ইংরেজি তথ্য (ঐচ্ছিক)</h4>
+      <label>English নাম<input id="anen" maxlength="150" autocomplete="off"></label>
+      <label>English ধরন (ক্যাটেগরি)<input id="acen" maxlength="60" autocomplete="off"></label>
+      <div class="chip-row" id="acenChips" role="group" aria-label="ইংরেজি ধরন"></div>
+      <label>English সংক্ষিপ্ত বিবরণ<textarea id="adnen" rows="2" maxlength="300"></textarea></label>
+      <label>English বিস্তারিত বিবরণ<textarea id="adten" rows="4" maxlength="3000"></textarea></label>
+      <small class="hint">খালি রাখলে ইংরেজিতে বাংলা লেখাই দেখা যাবে।</small>
+    </section>
+    <section class="acard">
       <label class="switch-row" for="as">
         <input type="checkbox" id="as" class="switch-input" role="switch" checked>
         <span class="switch-ui" aria-hidden="true"></span>
@@ -177,6 +186,7 @@
     <button class="order" id="asave">তালিকায় যোগ করুন</button>
     <button class="ib" id="acancel" hidden>বাতিল</button>
     <h3>বর্তমান তালিকা</h3>
+    <div class="hint" id="aenPending" hidden></div>
     <div id="alist"></div>
     <button class="order" id="apub">সংরক্ষণ ও প্রকাশ করুন</button>
   </div>
