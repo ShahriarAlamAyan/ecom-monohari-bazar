@@ -89,6 +89,7 @@
 <div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-label="অর্ডার শিট" data-i18n-aria-label="sheetTitle" aria-hidden="true">
   <div class="dh" style="padding:0 0 12px;border:0"><h2 id="shtitle">অর্ডার শিট</h2><button class="x" id="sx" aria-label="অর্ডার শিট বন্ধ করুন" data-i18n-aria-label="sheetCloseAria">×</button></div>
   <div class="f" id="checkoutBody">
+    <div class="auth-box open-order-note" id="openOrderNote" hidden></div>
     <div class="sum" id="sum"></div><div class="delivery-progress" id="deliveryProgress" aria-live="polite"></div>
     <div class="auth-box" id="custAuth" aria-live="polite">
       <p class="auth-note" id="custAuthNote" data-i18n="authNote">এখনই কিছু কিনতে হবে না—স্বাধীনভাবে সব পণ্য দেখুন ও কার্টে রাখুন। অর্ডার নিশ্চিত করার সময়েই কেবল Google দিয়ে সাইন ইন করতে হবে।</p>
@@ -109,9 +110,9 @@
   </div>
   <div class="f done" id="orderDone" hidden>
     <div class="doneicon" aria-hidden="true">✓</div>
-    <h3 data-i18n="orderDoneHeading">অর্ডার নিশ্চিত হয়েছে!</h3>
-    <p class="donekicker">Order Confirmed</p>
-    <p class="donep" data-i18n="orderDoneText">ধন্যবাদ! আমরা আপনার অর্ডার পেয়েছি। আমাদের প্রতিনিধি শীঘ্রই ফোনে যোগাযোগ করে অর্ডারটি নিশ্চিত করবেন।</p>
+    <h3 id="orderDoneHeading" data-i18n="orderDoneHeading">অর্ডার নিশ্চিত হয়েছে!</h3>
+    <p class="donekicker" id="orderDoneKicker">Order Confirmed</p>
+    <p class="donep" id="orderDoneText" data-i18n="orderDoneText">ধন্যবাদ! আমরা আপনার অর্ডার পেয়েছি। আমাদের প্রতিনিধি শীঘ্রই ফোনে যোগাযোগ করে অর্ডারটি নিশ্চিত করবেন।</p>
     <div class="sum" id="doneSummary"></div>
     <p class="donep" style="font-size:14px" data-i18n="orderDoneKeep">এই অর্ডার নম্বরটি সংরক্ষণ করে রাখুন। যোগাযোগের সময় এটি বললে দ্রুত সহায়তা পাবেন।</p>
     <button class="order" id="doneClose" type="button" data-i18n="orderDoneClose">কেনাকাটা চালিয়ে যান</button>

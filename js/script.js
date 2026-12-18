@@ -1,4 +1,3 @@
-const ORDER_BACKUP_SHEET_URL="https://script.google.com/macros/s/AKfycbyu9A_DxA7Edys47SseJBH8Av9NB07lKL0OYrlAqwJEz7Kb1gdb-Rkjd54MlezdP6Bm8w/exec";
 const BASE_DELIVERY=50,DISCOUNT_DELIVERY=30,FREE_DELIVERY_AT=1500,DISCOUNT_AT=1000;
 /* পণ্য শুধু Supabase থেকে আসে—কোনো ডেমো/ফেক তালিকা নেই */
 let P=[];
@@ -76,6 +75,8 @@ const I18N={
     addressValue:"গিদ্দা নারায়ণপুর, পুরাতন সমাজ কল্যাণ",
     footer:"© মনোহারি বাজার। পণ্যের দাম ও প্রাপ্যতা অর্ডারের আগে দোকানে নিশ্চিত করুন।",
     sheetTitle:"অর্ডার শিট",
+    openOrderNotice:"আপনার অর্ডার {code} এখনো অপেক্ষমাণ (বর্তমান মোট {total})। এখন যে পণ্যগুলো কার্টে আছে সেগুলো ওই অর্ডারেই যোগ হবে। নাম, ফোন ও ঠিকানা আগের অর্ডারের মতোই থাকবে; কিছু বদলাতে চাইলে বিশেষ নির্দেশনায় লিখুন।",
+    openOrderEstimate:"যোগ হওয়ার পর আনুমানিক মোট: {amount}",
     sheetCloseAria:"অর্ডার শিট বন্ধ করুন",
     authNote:"এখনই কিছু কিনতে হবে না—স্বাধীনভাবে সব পণ্য দেখুন ও কার্টে রাখুন। অর্ডার নিশ্চিত করার সময়েই কেবল Google দিয়ে সাইন ইন করতে হবে।",
     authGoogle:"Google দিয়ে সাইন ইন",
@@ -100,6 +101,11 @@ const I18N={
     orderSubmitting:"অর্ডার পাঠানো হচ্ছে...",
     orderDoneTitle:"অর্ডার নিশ্চিত",
     orderDoneHeading:"অর্ডার নিশ্চিত হয়েছে!",
+    orderAddedHeading:"অর্ডারে পণ্য যোগ হয়েছে!",
+    orderAddedText:"নতুন পণ্যগুলো আগের অর্ডারেই যোগ করা হয়েছে। পুরো অর্ডারটি একসাথে একটি অর্ডার হিসেবে প্রক্রিয়া করা হবে।",
+    orderAddedKicker:"অর্ডার আপডেট",
+    orderAddedUpdateLabel:"আপডেট নম্বর",
+    orderAddedItemsLabel:"যোগ করা পণ্য",
     orderDoneText:"ধন্যবাদ! আমরা আপনার অর্ডার পেয়েছি। আমাদের প্রতিনিধি শীঘ্রই ফোনে যোগাযোগ করে অর্ডারটি নিশ্চিত করবেন।",
     orderDoneKeep:"এই অর্ডার নম্বরটি সংরক্ষণ করে রাখুন। যোগাযোগের সময় এটি বললে দ্রুত সহায়তা পাবেন।",
     orderDoneClose:"কেনাকাটা চালিয়ে যান",
@@ -123,12 +129,21 @@ const I18N={
     errAfterHoursDeclined:"আপনি ডেলিভারির সময়ে সম্মতি দেননি। অর্ডারটি পাঠানো হয়নি।",
     errNoServer:"অর্ডার সার্ভারে পাঠানো যাচ্ছে না। একটু পরে আবার চেষ্টা করুন অথবা দোকানে ফোন করুন।",
     errOrderFailed:"অর্ডার পাঠানো যায়নি। ইন্টারনেট সংযোগ দেখে আবার চেষ্টা করুন।",
+    errBlocked:"এই অ্যাকাউন্ট থেকে এখন অনলাইন অর্ডার নেওয়া যাচ্ছে না। অনুগ্রহ করে ফোনে যোগাযোগ করুন।",
+    errTooManyUpdates:"এই অর্ডারে আর পণ্য যোগ করা যাচ্ছে না। অনুগ্রহ করে ফোনে যোগাযোগ করুন।",
+    errRateLimit:"আজ অনেকগুলো অর্ডার দেওয়া হয়েছে। একটু পরে চেষ্টা করুন বা ফোনে যোগাযোগ করুন।",
+    errOutOfStock:"{name} এখন স্টকে নেই। কার্ট থেকে সরিয়ে আবার চেষ্টা করুন।",
+    errProductGone:"একটি পণ্য আর পাওয়া যাচ্ছে না। কার্ট আপডেট করা হয়েছে, আবার দেখে নিন।",
+    errBadQty:"পরিমাণ সঠিক নয় বা সীমার বেশি। কার্টে পরিমাণ ঠিক করে আবার চেষ্টা করুন।",
+    errBadInput:"তথ্য সঠিক নয়। ফর্ম ও কার্ট দেখে আবার চেষ্টা করুন।",
+    genericProductName:"একটি পণ্য",
     authOk:"সাইন ইন সম্পন্ন। এবার অর্ডার নিশ্চিত করুন।",
     authFail:"সাইন ইন সম্পন্ন হয়নি। আবার চেষ্টা করুন।",
     errGoogleUnavailable:"Google সাইন ইন এখন পাওয়া যাচ্ছে না। একটু পরে আবার চেষ্টা করুন।",
     errGoogleStart:"Google সাইন ইন শুরু করা যায়নি। আবার চেষ্টা করুন।",
     msgSignedOut:"সাইন আউট হয়েছে। অর্ডার করতে আবার Google দিয়ে সাইন ইন করুন।",
     announceOrderDone:"অর্ডার নিশ্চিত হয়েছে। অর্ডার নম্বর {code}",
+    announceOrderAdded:"অর্ডারে পণ্য যোগ হয়েছে। আপডেট নম্বর {n}। অর্ডার নম্বর {code}",
     back:"‹ পেছনে",
     backAria:"পেছনে যান",
     inStock:"স্টকে আছে",
@@ -244,6 +259,8 @@ const I18N={
     addressValue:"Gidda Narayanpur, Puraton Samaj Kalyan",
     footer:"© Monohari Bazar. Please confirm prices and availability with the shop before ordering.",
     sheetTitle:"Order sheet",
+    openOrderNotice:"Your order {code} is still pending (current total {total}). Items now in your cart will be added to that same order. The name, phone and address will stay the same as the previous order; write them in Special instructions if you want to change anything.",
+    openOrderEstimate:"Estimated total after adding: {amount}",
     sheetCloseAria:"Close order sheet",
     authNote:"You do not need to buy anything now—browse all products freely and add them to your cart. You only need to sign in with Google when you confirm the order.",
     authGoogle:"Sign in with Google",
@@ -268,6 +285,11 @@ const I18N={
     orderSubmitting:"Placing order...",
     orderDoneTitle:"Order confirmed",
     orderDoneHeading:"Order confirmed!",
+    orderAddedHeading:"Items added to your order!",
+    orderAddedText:"The new items have been added to your existing order. The entire order will be processed together as one order.",
+    orderAddedKicker:"Order Updated",
+    orderAddedUpdateLabel:"Update number",
+    orderAddedItemsLabel:"Added items",
     orderDoneText:"Thank you! We have received your order. Our representative will call you shortly to confirm it.",
     orderDoneKeep:"Keep this order number. Mention it when we contact you for faster help.",
     orderDoneClose:"Continue shopping",
@@ -291,12 +313,21 @@ const I18N={
     errAfterHoursDeclined:"You did not agree to the delivery time. The order was not sent.",
     errNoServer:"The order cannot be sent to the server. Try again later or call the shop.",
     errOrderFailed:"The order could not be sent. Check your internet connection and try again.",
+    errBlocked:"Online ordering is currently unavailable for this account. Please contact us by phone.",
+    errTooManyUpdates:"No more items can be added to this order. Please contact us by phone.",
+    errRateLimit:"Too many orders have been placed today. Please try again later or contact us by phone.",
+    errOutOfStock:"{name} is out of stock now. Remove it from the cart and try again.",
+    errProductGone:"A product is no longer available. The cart has been updated; please review it and try again.",
+    errBadQty:"The quantity is invalid or above the limit. Fix the quantity in the cart and try again.",
+    errBadInput:"The information is invalid. Check the form and cart and try again.",
+    genericProductName:"A product",
     authOk:"Sign-in complete. You can now confirm your order.",
     authFail:"Sign-in did not complete. Please try again.",
     errGoogleUnavailable:"Google sign-in is not available right now. Please try again later.",
     errGoogleStart:"Could not start Google sign-in. Please try again.",
     msgSignedOut:"You are signed out. Sign in with Google again to place an order.",
     announceOrderDone:"Order confirmed. Order number {code}",
+    announceOrderAdded:"Items added to your order. Update number {n}. Order number {code}",
     back:"‹ Back",
     backAria:"Go back",
     inStock:"In stock",
@@ -939,7 +970,8 @@ function updateAdvancePaymentFields(){const pay=document.querySelector('input[na
 document.querySelectorAll('input[name="pay"]').forEach(r=>r.addEventListener("change",updateAdvancePaymentFields));
 
 /* অর্ডার শিট */
-function deliveryFee(){const s=sub();return s>=FREE_DELIVERY_AT?0:(s>=DISCOUNT_AT?DISCOUNT_DELIVERY:BASE_DELIVERY)}
+function deliveryFeeForSubtotal(s){return s>=FREE_DELIVERY_AT?0:(s>=DISCOUNT_AT?DISCOUNT_DELIVERY:BASE_DELIVERY)}
+function deliveryFee(){return deliveryFeeForSubtotal(sub())}
 function updateDeliveryProgress(){
   const s=sub(),f=deliveryFee(),saved=BASE_DELIVERY-f;let msg="";
   if(s>=FREE_DELIVERY_AT){
@@ -977,6 +1009,11 @@ function renderCheckoutMessage(){
   if(el.dataset.vars){
     try{vars=JSON.parse(el.dataset.vars);}catch(e){vars=null;}
   }
+  if(key==="errOutOfStock"){
+    const id=vars&&vars.productId;
+    const product=id!=null?P.find(p=>String(p.id)===String(id)):null;
+    vars=Object.assign({},vars,{name:product?pName(product):t("genericProductName")});
+  }
   el.textContent=key?t(key,vars):"";
 }
 let lastOrderDone=null;
@@ -990,16 +1027,18 @@ function sum(){
   const deliveryText=f===0?esc(t("sumFree")):esc(money(f));
   $("sum").innerHTML=lines?lines+`<div><span>${esc(t("sumSubtotal"))}</span><span>${esc(money(s))}</span></div><div><span>${esc(t("sumDelivery"))}</span><span>${deliveryText}</span></div><div><span>${esc(t("sumSaving"))}</span><span>${esc(money(BASE_DELIVERY-f))}</span></div><div style="font-weight:700"><span>${esc(t("sumTotal"))}</span><span>${esc(money(total))}</span></div>`:esc(t("sumEmpty"));
   updateDeliveryProgress();
+  renderOpenOrderNote();
 }
 function updateSheetTitle(){
   const title=$("shtitle");
   if(!title)return;
   const done=$("orderDone")&&!$("orderDone").hidden;
-  title.textContent=t(done?"orderDoneTitle":"sheetTitle");
+  title.textContent=t(done?(lastOrderDone&&lastOrderDone.mode==="appended"?"orderAddedHeading":"orderDoneTitle"):"sheetTitle");
 }
 
 function openSheet(){close_();closeMenu();resetSheetView();sum();updateCustomerAuthBox();updateSheetTitle();
   $("ov").classList.add("on");$("sheet").classList.add("on");$("sheet").setAttribute("aria-hidden","false");
+  refreshOpenOrder();
   /* Google থেকে ফেরার URL-এ ত্রুটি থাকলে শিট খোলার সময় একবার দেখানো হয় */
   if(oauthErrorPending){
     oauthErrorPending=false;
@@ -1010,29 +1049,105 @@ function closeSheet(){$("sheet").classList.remove("on");$("sheet").setAttribute(
 $("sheetbtn").onclick=openSheet;$("mos").onclick=openSheet;$("sx").onclick=closeSheet;
 
 /* ===== ORDER HELPERS ===== */
-/* অর্ডার কোড: MB- + ঢাকার তারিখ (yymmdd) + ৪টি random অক্ষর; সংঘর্ষ হলে নতুন কোড */
-const CODE_CHARS="ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
-function generateOrderCode(){
-  const parts=new Intl.DateTimeFormat("en-US",{timeZone:"Asia/Dhaka",year:"2-digit",month:"2-digit",day:"2-digit"}).formatToParts(new Date());
-  const value=type=>{
-    const part=parts.find(p=>p.type===type);
-    return part?part.value:"";
-  };
-  const yymmdd=value("year")+value("month")+value("day");
-  const bytes=new Uint8Array(4);
-  crypto.getRandomValues(bytes);
-  let suffix="";
-  bytes.forEach(byte=>{
-    suffix+=CODE_CHARS[byte%CODE_CHARS.length];
-  });
-  return "MB-"+yymmdd+"-"+suffix;
-}
 /* ফোন: বাংলা অঙ্ক→ইংরেজি, স্পেস/হাইফেন বাদ, +88/88 বাদ দিয়ে ১১ সংখ্যার লোকাল রূপ */
 function normalizePhone(text){
   let value=en(text==null?"":String(text)).replace(/[\s-]/g,"");
   if(value.startsWith("+88"))value=value.slice(3);
   else if(value.startsWith("88"))value=value.slice(2);
   return value;
+}
+function jsonValue(value){
+  if(typeof value!=="string")return value;
+  try{return JSON.parse(value);}catch(e){return value;}
+}
+function jsonArray(value){
+  const parsed=jsonValue(value);
+  return Array.isArray(parsed)?parsed:[];
+}
+function orderErrorKey(code){
+  switch(code){
+    case "BLOCKED":return "errBlocked";
+    case "TOO_MANY_UPDATES":return "errTooManyUpdates";
+    case "RATE_LIMIT":return "errRateLimit";
+    case "OUT_OF_STOCK":return "errOutOfStock";
+    case "PRODUCT_GONE":return "errProductGone";
+    case "BAD_QTY":
+    case "QTY_LIMIT":return "errBadQty";
+    case "BAD_PHONE":return "errPhoneInvalid";
+    case "BAD_INPUT":
+    case "BAD_ITEMS":return "errBadInput";
+    case "AUTH_REQUIRED":return "errSignInRequired";
+    case "CODE_FAIL":return "errOrderFailed";
+    default:return "errOrderFailed";
+  }
+}
+let openOrder=null,openOrderRequest=0;
+function openOrderEstimate(){
+  const lines=[];
+  const addLine=(id,price,qty)=>{
+    if(!Number.isFinite(price)||!Number.isFinite(qty)||qty<=0)return;
+    const same=lines.find(line=>String(line.id)===String(id)&&line.price===price);
+    if(same){
+      same.qty=roundQty(same.qty+qty);
+      return;
+    }
+    lines.push({id,price,qty});
+  };
+  jsonArray(openOrder&&openOrder.items).forEach(item=>{
+    if(!item||typeof item!=="object")return;
+    addLine(item.id,Number(item.price),Number(item.qty));
+  });
+  Object.keys(cart).forEach(id=>{
+    const product=P.find(p=>String(p.id)===String(id));
+    if(!product)return;
+    addLine(product.id,Number(product.p),Number(cart[id]));
+  });
+  const subtotal=lines.reduce((sum,line)=>sum+Math.round(line.price*line.qty),0);
+  const fee=deliveryFeeForSubtotal(subtotal);
+  return {subtotal,delivery_fee:fee,total:subtotal+fee};
+}
+function renderOpenOrderNote(){
+  const box=$("openOrderNote");
+  if(!box)return;
+  if(!openOrder){
+    box.hidden=true;
+    box.innerHTML="";
+    return;
+  }
+  const estimate=openOrderEstimate();
+  const notice=t("openOrderNotice",{code:openOrder.order_code||"",total:money(Number(openOrder.total)||0)});
+  const estimateText=estimate?t("openOrderEstimate",{amount:money(estimate.total)}):"";
+  box.innerHTML=`<p>${esc(notice)}</p>${estimateText?`<p>${esc(estimateText)}</p>`:""}`;
+  box.hidden=false;
+  const done=$("orderDone");
+  if(!done||done.hidden){
+    const accountName=customerUser?customerName(customerUser):"";
+    fillOpenOrderField("nm",openOrder.customer_name,accountName);
+    fillIfEmpty("ph",openOrder.phone);
+    fillIfEmpty("ad",openOrder.address);
+  }
+}
+async function refreshOpenOrder(){
+  const request=++openOrderRequest;
+  if(!sb||!customerUser){
+    openOrder=null;
+    renderOpenOrderNote();
+    return null;
+  }
+  let next=null;
+  try{
+    const result=await sb.rpc("get_open_order");
+    if(result.error)throw result.error;
+    const data=jsonValue(result.data);
+    next=data&&typeof data==="object"&&!Array.isArray(data)?data:null;
+  }catch(e){
+    console.error("open order load failed:",e);
+    next=null;
+  }
+  if(request!==openOrderRequest)return openOrder;
+  openOrder=next;
+  renderOpenOrderNote();
+  return openOrder;
 }
 
 let submitting=false;
@@ -1049,12 +1164,11 @@ $("order").onclick=async()=>{
   const nm=$("nm").value.trim(),ad=$("ad").value.trim();
   const ph=normalizePhone($("ph").value);
   if(!nm||!ph||!ad){setCheckoutMessage("errFieldsRequired");return}
-  if(!/^(\+?88)?01[3-9]\d{8}$/.test(ph)){setCheckoutMessage("errPhoneInvalid");return}
+  if(!/^01[3-9]\d{8}$/.test(ph)){setCheckoutMessage("errPhoneInvalid");return}
   clearCheckoutMessage();
-  const s=sub(),f=deliveryFee(),total=s+f,pay=document.querySelector('input[name="pay"]:checked').value,nt=$("nt").value.trim();
+  const pay=document.querySelector('input[name="pay"]:checked').value,nt=$("nt").value.trim();
   const isWallet=pay==="বিকাশ"||pay==="নগদ",trxid=$("trxid").value.trim(),paidBefore=$("paidBefore").checked;
   if(isWallet&&(!paidBefore||!trxid)){setCheckoutMessage("errWalletPayment");return;}
-  const cashback=isWallet&&paidBefore?Math.round(s*0.02):0;
   /* দোকান বন্ধ থাকলে (রাত ৯টার পর বা সকাল ৮টার আগে) ডেলিভারি সময়ের সম্মতি নেওয়া হয় */
   const bdHour=getBangladeshHour();
   let afterHoursKey="";
@@ -1067,39 +1181,67 @@ $("order").onclick=async()=>{
     setCheckoutMessage("errAfterHoursDeclined");
     return;
   }
-  /* অর্ডার তৈরি */
-  const items=ids.map(id=>{const x=P.find(p=>p.id==id);return {id:x.id,name:x.n,qty:cart[id],price:x.p,unit:x.u}});
-  const itemsSummaryText=items.map(i=>`${i.name} × ${formatQtyBn(i.qty,i.unit)} = ${Math.round(Number(i.price)*Number(i.qty))} টাকা`).join("; ");
-  let order_code=generateOrderCode();
+  /* অর্ডার সার্ভারের RPC-তে পাঠানো হয়; দাম, মোট ও অর্ডার কোড সার্ভারই ঠিক করে */
+  const p_items=ids.map(id=>{
+    const product=P.find(p=>String(p.id)===String(id));
+    return {id:product?product.id:Number(id),qty:Number(cart[id])};
+  });
   const btn=$("order");
   submitting=true;btn.disabled=true;btn.textContent=t("orderSubmitting");
-  const fail=key=>{submitting=false;btn.disabled=false;btn.textContent=t("orderConfirm");setCheckoutMessage(key)};
+  const fail=(key,vars)=>{submitting=false;btn.disabled=false;btn.textContent=t("orderConfirm");setCheckoutMessage(key,vars);};
   if(!sb){fail("errNoServer");return;}
-  /* order_code UNIQUE; একই কোড থাকলে (23505) নতুন কোড নিয়ে সর্বোচ্চ ৩ বার চেষ্টা */
-  let insertError=null;
-  for(let attempt=0;attempt<3;attempt++){
-    if(attempt>0)order_code=generateOrderCode();
-    const result=await sb.from("orders").insert([{
-      order_code,customer_name:nm,phone:ph,address:ad,items,
-      subtotal:s,delivery_fee:f,cashback,total,payment_method:pay,trx_id:trxid,delivery_note:nt,status:"Pending",
-      user_id:customerUser.id,customer_email:customerUser.email||""
-    }]);
-    insertError=result.error||null;
-    if(!insertError)break;
-    if(insertError.code!=="23505")break;
+  let rpcError=null,rpcData=null;
+  try{
+    const result=await sb.rpc("submit_order",{
+      p_name:nm,
+      p_phone:ph,
+      p_address:ad,
+      p_payment:pay,
+      p_trx_id:trxid||null,
+      p_note:nt||null,
+      p_paid_before:paidBefore,
+      p_items
+    });
+    rpcError=result.error||null;
+    rpcData=jsonValue(result.data);
+  }catch(e){
+    rpcError=e||new Error("network");
   }
-  if(insertError){
-    console.error("order insert failed:",insertError);
+  if(rpcError){
+    console.error("order submit failed:",rpcError);
+    const code=rpcError&&typeof rpcError.message==="string"?rpcError.message.trim():"";
+    if(code==="AUTH_REQUIRED"){
+      if(customerUser)setCustomerUser(null);
+      fail("errSignInRequired");
+      focusGoogleSignIn();
+      return;
+    }
+    if(code==="OUT_OF_STOCK"){
+      const detail=rpcError.details;
+      const productId=detail&&typeof detail==="object"?detail.id:detail;
+      const product=productId!=null?P.find(p=>String(p.id)===String(productId)):null;
+      fail("errOutOfStock",{name:product?pName(product):t("genericProductName"),productId:product?product.id:null});
+      return;
+    }
+    if(code==="PRODUCT_GONE"){
+      fail("errProductGone");
+      try{await refreshProducts();}catch(e){console.error("products refresh failed:",e);}
+      sum();
+      return;
+    }
+    fail(orderErrorKey(code));
+    return;
+  }
+  if(!rpcData||typeof rpcData!=="object"||Array.isArray(rpcData)||!rpcData.order_code){
+    console.error("order submit returned invalid data:",rpcData);
     fail("errOrderFailed");
     return;
   }
-  /* Google Sheet ব্যাকআপ—ব্যর্থ হলেও গ্রাহক আটকাবেন না */
-  fetch(ORDER_BACKUP_SHEET_URL,{
-    method:"POST",keepalive:true,
-    headers:{"Content-Type":"text/plain;charset=utf-8"},
-    body:JSON.stringify({orderId:order_code,name:nm,phone:ph,address:ad,items:itemsSummaryText,subtotal:s,delivery:f,total,payment:pay,trxId:trxid,note:nt})
-  }).catch(()=>{});
-  /* সফল: কার্ট ও ফর্ম খালি করে কনফার্মেশন দেখান */
+  const mode=rpcData.mode==="appended"?"appended":"created";
+  const returnedTotal=Number(rpcData.total)||0;
+  const updateCount=Number(rpcData.update_count)||0;
+  const added=jsonArray(rpcData.added);
+  /* সফল: কার্ট ও ফর্ম খালি করে সার্ভারের সংখ্যা দিয়ে কনফার্মেশন দেখান */
   cart={};render();refreshAllCardControls();
   saveCart();
   clearStore(RESUME_KEY);
@@ -1108,18 +1250,57 @@ $("order").onclick=async()=>{
   $("paidBefore").checked=false;$("advancePaymentFields").hidden=true;
   document.querySelector('input[name="pay"]').checked=true;
   close_();
-  showOrderDone({code:order_code,phone:ph,total});
+  showOrderDone({
+    mode,
+    code:rpcData.order_code,
+    phone:rpcData.phone||ph,
+    total:returnedTotal,
+    updateCount,
+    added
+  });
   submitting=false;btn.disabled=false;btn.textContent=t("orderConfirm");
-  announce(t("announceOrderDone",{code:order_code}));
+  announce(mode==="appended"?t("announceOrderAdded",{n:bn(updateCount),code:rpcData.order_code}):t("announceOrderDone",{code:rpcData.order_code}));
+  refreshProducts().catch(e=>console.error("products refresh failed:",e));
+  refreshOpenOrder();
 };
 /* অর্ডার নিশ্চিত হওয়ার পর দেখানো স্ক্রিন */
 function renderOrderDoneView(o){
+  const mode=o&&o.mode==="appended"?"appended":"created";
+  const heading=$("orderDoneHeading");
+  const kicker=$("orderDoneKicker");
+  const text=$("orderDoneText");
+  if(heading)heading.textContent=t(mode==="appended"?"orderAddedHeading":"orderDoneHeading");
+  if(kicker)kicker.textContent=mode==="appended"?t("orderAddedKicker"):"Order Confirmed";
+  if(text)text.textContent=t(mode==="appended"?"orderAddedText":"orderDoneText");
+  if(mode==="appended"){
+    const added=jsonArray(o.added);
+    const rows=added.map(item=>{
+      if(!item||typeof item!=="object")return "";
+      const product=P.find(p=>String(p.id)===String(item.id));
+      const name=product?pName(product):(item.name||t("genericProductName"));
+      const qty=formatQty(Number(item.qty)||0,item.unit||"");
+      const amount=money(Math.round((Number(item.price)||0)*(Number(item.qty)||0)));
+      return `<div><span>${esc(name)} × ${esc(qty)}</span><span>${esc(amount)}</span></div>`;
+    }).join("");
+    $("doneSummary").innerHTML=`<div><span>${esc(t("doneOrderNo"))}</span><span class="code">${esc(o.code)}</span></div>
+      <div><span>${esc(t("orderAddedUpdateLabel"))}</span><span>${esc(bn(Number(o.updateCount)||0))}</span></div>
+      ${rows?`<div style="font-weight:600"><span>${esc(t("orderAddedItemsLabel"))}</span><span></span></div>${rows}`:""}
+      <div style="font-weight:700"><span>${esc(t("doneTotal"))}</span><span>${esc(money(Number(o.total)||0))}</span></div>`;
+    return;
+  }
   $("doneSummary").innerHTML=`<div><span>${esc(t("doneOrderNo"))}</span><span class="code">${esc(o.code)}</span></div>
     <div><span>${esc(t("donePhone"))}</span><span>${esc(bn(o.phone))}</span></div>
     <div style="font-weight:700"><span>${esc(t("doneTotal"))}</span><span>${esc(money(o.total))}</span></div>`;
 }
 function showOrderDone(o){
-  lastOrderDone={code:o.code,phone:o.phone,total:o.total};
+  lastOrderDone={
+    mode:o&&o.mode==="appended"?"appended":"created",
+    code:o&&o.code,
+    phone:o&&o.phone,
+    total:Number(o&&o.total)||0,
+    updateCount:Number(o&&o.updateCount)||0,
+    added:jsonArray(o&&o.added)
+  };
   renderOrderDoneView(lastOrderDone);
   $("checkoutBody").hidden=true;$("orderDone").hidden=false;
   updateSheetTitle();
@@ -1294,6 +1475,7 @@ function setCustomerUser(user){
   if(customerUser&&$("sheet").classList.contains("on")&&checkoutMessageKey()==="authFail"){
     setCheckoutMessage("authOk");
   }
+  refreshOpenOrder();
 }
 /* অর্ডার গেটে সাইন-ইন বাটনটি সাময়িকভাবে হাইলাইট ও ফোকাস করা হয় */
 function focusGoogleSignIn(){
@@ -1376,6 +1558,16 @@ function fillIfEmpty(id,value){
   if(typeof value!=="string")return;
   if(!value.trim())return;
   if(el.value.trim())return;
+  el.value=value;
+}
+/* খালি থাকলে (বা অ্যাকাউন্টের অটো-নাম থাকলে) খোলা অর্ডারের তথ্য বসে; ব্যবহারকারীর লেখা মুছে যায় না */
+function fillOpenOrderField(id,value,replaceValue){
+  const el=$(id);
+  if(!el)return;
+  if(typeof value!=="string")return;
+  if(!value.trim())return;
+  const current=el.value.trim();
+  if(current&&current!==replaceValue)return;
   el.value=value;
 }
 function restorePayment(value){
@@ -1808,9 +2000,78 @@ function orderItems(o){
   if(typeof v==="string"){try{v=JSON.parse(v)}catch(e){v=[]}}
   return Array.isArray(v)?v:[];
 }
+function orderDateTime(value){
+  if(!value)return "";
+  try{return new Date(value).toLocaleString("bn-BD",{timeZone:"Asia/Dhaka",dateStyle:"medium",timeStyle:"short"})}catch(e){return String(value)}
+}
 function orderWhen(o){
   if(!o.created_at)return "";
-  try{return new Date(o.created_at).toLocaleString("bn-BD",{timeZone:"Asia/Dhaka",dateStyle:"medium",timeStyle:"short"})}catch(e){return String(o.created_at)}
+  return orderDateTime(o.created_at);
+}
+function orderUpdates(o){
+  return jsonArray(o&&o.updates);
+}
+const DIFF_FIELD_BN={
+  customer_name:"নাম",
+  name:"নাম",
+  phone:"ফোন",
+  address:"ঠিকানা",
+  payment_method:"পেমেন্ট",
+  payment:"পেমেন্ট",
+  trx_id:"TrxID",
+  trx:"TrxID",
+  paid_before:"অগ্রিম পেমেন্ট",
+  delivery_note:"নির্দেশনা",
+  note:"নির্দেশনা"
+};
+function diffFieldLabel(field){
+  return DIFF_FIELD_BN[field]||String(field==null?"":field);
+}
+function diffFieldValue(value){
+  if(value===true)return "হ্যাঁ";
+  if(value===false)return "না";
+  if(value==null)return "";
+  return typeof value==="number"?bnDigits(value):String(value);
+}
+function orderUpdateHistoryHTML(o){
+  const updates=orderUpdates(o);
+  if(!updates.length)return "";
+  const blocks=updates.map(u=>{
+    if(!u||typeof u!=="object")return "";
+    const rows=[];
+    const added=jsonArray(u.added);
+    if(added.length)rows.push('<div style="font-weight:600"><span>যোগ করা পণ্য</span><span></span></div>');
+    added.forEach(i=>{
+      if(!i||typeof i!=="object")return;
+      const qty=formatQtyBn(i.qty,i.unit);
+      const amount=bnDigits(Math.round((Number(i.price)||0)*(Number(i.qty)||0)));
+      rows.push(`<div><span>${esc(i.name||"")} × ${esc(qty)}</span><span>${esc(amount)} টাকা</span></div>`);
+    });
+    if(u.note)rows.push(`<div><span>নির্দেশনা: ${esc(u.note)}</span></div>`);
+    if(u.trx)rows.push(`<div><span>নতুন TrxID: ${esc(u.trx)}</span></div>`);
+    jsonArray(u.diffs).forEach(d=>{
+      if(!d||typeof d!=="object")return;
+      rows.push(`<div><span>⚠️ ${esc(diffFieldLabel(d.field))}: ${esc(diffFieldValue(d.value))}</span></div>`);
+    });
+    const title="আপডেট "+bnDigits(Number(u.n)||0);
+    return `<div class="sum"><div><strong>${esc(title)}</strong><span class="meta">${esc(orderDateTime(u.at))}</span></div>${rows.join("")}</div>`;
+  }).filter(Boolean).join("");
+  return blocks?`<div class="ohistory"><h4>আপডেট ইতিহাস</h4>${blocks}</div>`:"";
+}
+function orderUpdatesSummary(o){
+  return orderUpdates(o).map(u=>{
+    if(!u||typeof u!=="object")return "";
+    const parts=[];
+    const added=jsonArray(u.added).map(i=>i&&typeof i==="object"?`${i.name||""} × ${formatQtyBn(i.qty,i.unit)}`:"").filter(Boolean);
+    if(added.length)parts.push("যোগ: "+added.join(", "));
+    if(u.note)parts.push("নির্দেশনা: "+u.note);
+    if(u.trx)parts.push("TrxID: "+u.trx);
+    jsonArray(u.diffs).forEach(d=>{
+      if(!d||typeof d!=="object")return;
+      parts.push(`⚠️ ${diffFieldLabel(d.field)}: ${diffFieldValue(d.value)}`);
+    });
+    return `[আপডেট ${bnDigits(Number(u.n)||0)}] ${parts.join(" | ")}`;
+  }).filter(Boolean).join(" ; ");
 }
 function orderStatusOf(o){
   const status=o?o.status:"";
@@ -1848,7 +2109,7 @@ async function loadOrders(options){
   ordersLoading=true;
   if(!silent)oMsg("অর্ডার লোড হচ্ছে...",true);
   try{
-    const {data,error}=await sb.from("orders").select("*").order("created_at",{ascending:false}).limit(200);
+    const {data,error}=await sb.from("orders").select("*").order("last_activity_at",{ascending:false}).limit(200);
     if(error)throw error;
     orders=data||[];
     oMsg("",true);
@@ -1869,9 +2130,11 @@ function oList(){
     const its=orderItems(o);
     const tel=normalizePhone(o.phone||"");
     const status=orderStatusOf(o);
+    const updateCount=Number(o.update_count)||0;
+    const updatePill=updateCount>0?`<span class="rv-pill pending">${esc("আপডেট ×"+bnDigits(updateCount))}</span>`:"";
     const rows=its.map(i=>`<div><span>${esc(i.name)} × ${esc(formatQtyBn(i.qty,i.unit))}</span><span>${bnDigits(Math.round(Number(i.price)*Number(i.qty)))} টাকা</span></div>`).join("");
     return `<article class="ocard">
-      <div class="ohead"><span class="code">${esc(o.order_code||"—")}</span><span class="meta">${esc(orderWhen(o))}</span></div>
+      <div class="ohead"><span class="code">${esc(o.order_code||"—")}</span><span class="meta">${esc(orderWhen(o))}${updatePill}</span></div>
       <div class="meta"><strong>${esc(o.customer_name||"")}</strong> • <a href="tel:${esc(tel)}" style="color:inherit">${esc(o.phone||"")}</a>${o.customer_email?"<br>"+esc(o.customer_email):""}<br>${esc(o.address||"")}</div>
       ${rows?`<div class="oitems">${rows}</div>`:""}
       <div class="oitems">
@@ -1885,6 +2148,7 @@ function oList(){
         <select data-o="${esc(o.id)}">${ORDER_STATUSES.map(s=>`<option value="${s}"${status===s?" selected":""}>${esc(STATUS_BN[s])}</option>`).join("")}</select>
         <span class="ays"></span>
       </div>
+      ${orderUpdateHistoryHTML(o)}
     </article>`;
   }).join(""):'<p class="empty">এই তালিকায় কোনো অর্ডার নেই।</p>';
 }
@@ -1925,13 +2189,13 @@ $("olist").addEventListener("change",async e=>{
 function csvCell(v){const s=v==null?"":String(v);return '"'+s.replace(/"/g,'""')+'"'}
 function exportOrdersCsv(){
   if(!orders.length){oMsg("এক্সপোর্ট করার মতো অর্ডার নেই।",false);return}
-  const head=["Order Code","Created At","Customer","Phone","Email","Address","Items","Subtotal","Delivery Fee","Cashback","Total","Payment","TrxID","Note","Status"];
+  const head=["Order Code","Created At","Customer","Phone","Email","Address","Items","Subtotal","Delivery Fee","Cashback","Total","Payment","TrxID","Note","Status","Updates","Update notes"];
   const rows=[head.map(csvCell).join(",")];
   orders.forEach(o=>{
     const its=orderItems(o).map(i=>`${i.name} x ${formatQtyBn(i.qty,i.unit)} = ${Math.round(Number(i.price)*Number(i.qty))}`).join(" | ");
     let when="";
     try{when=o.created_at?new Date(o.created_at).toLocaleString("en-GB",{timeZone:"Asia/Dhaka"}):""}catch(e){when=o.created_at||""}
-    rows.push([o.order_code,when,o.customer_name,o.phone,o.customer_email,o.address,its,o.subtotal,o.delivery_fee,o.cashback,o.total,o.payment_method,o.trx_id,o.delivery_note,o.status].map(csvCell).join(","));
+    rows.push([o.order_code,when,o.customer_name,o.phone,o.customer_email,o.address,its,o.subtotal,o.delivery_fee,o.cashback,o.total,o.payment_method,o.trx_id,o.delivery_note,o.status,Number(o.update_count)||0,orderUpdatesSummary(o)].map(csvCell).join(","));
   });
   const blob=new Blob(["\ufeff"+rows.join("\r\n")],{type:"text/csv;charset=utf-8"});
   const a=document.createElement("a");

@@ -247,6 +247,10 @@ section{padding:34px 0}.grid{gap:16px}.item{border:1px solid #e9e9e9;border-radi
 .ostatus label{font-size:14px;font-weight:600}
 .ostatus select{width:auto;padding:6px 10px;border-radius:8px;border:1px solid #ccc;background:#fff;font:inherit;font-size:14px;color:#111}
 .ostatus .ays{font-size:13px;color:#16803c;font-weight:600}
+.ocard .ohead .rv-pill{margin-left:6px}
+.ohistory{border-top:1px dashed #e0e0e0;margin-top:10px;padding-top:10px;font-size:14px}
+.ohistory h4{margin:0 0 8px;font-size:14px;color:#111}
+.ohistory .sum{margin:0 0 8px;padding:8px 10px;font-size:13px;line-height:1.55}
 .err.ok{color:#16803c}
 
 /* ===== ADMIN FORM ===== */
@@ -302,6 +306,9 @@ section{padding:34px 0}.grid{gap:16px}.item{border:1px solid #e9e9e9;border-radi
 /* Guest-first: this box only asks for Google sign-in when the order is confirmed. */
 .auth-box{margin:12px 0;padding:12px 14px;border:1px solid #d7eadc;border-radius:12px;background:#f7fbf8}
 .auth-note{margin:0 0 10px;font-size:13px;line-height:1.55;color:#3f5a4c}
+.open-order-note p{margin:0 0 6px;font-size:14px;line-height:1.55;color:#3f5a4c}
+.open-order-note p:last-child{margin-bottom:0}
+.open-order-note p+p{font-weight:700;color:#0f6b35}
 .auth-btn{width:100%;min-height:46px;display:inline-flex;align-items:center;justify-content:center;gap:8px;border:1px solid #dadce0;border-radius:10px;background:#fff;color:#111;font:inherit;font-weight:700;cursor:pointer}
 .auth-btn:hover{background:#f5f7f6}
 .auth-btn:disabled{opacity:.7;cursor:progress}
