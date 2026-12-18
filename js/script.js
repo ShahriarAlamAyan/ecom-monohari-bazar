@@ -3,23 +3,553 @@ const BASE_DELIVERY=50,DISCOUNT_DELIVERY=30,FREE_DELIVERY_AT=1500,DISCOUNT_AT=10
 /* পণ্য শুধু Supabase থেকে আসে—কোনো ডেমো/ফেক তালিকা নেই */
 let P=[];
 let productsState="loading";
+/* Bengali category -> most frequent English category name among its products */
+let categoryEnMap={};
 /* Approved review summary per product id: { count, avg }. Loaded after products. */
 let ratingStats={};
 const $=id=>document.getElementById(id);
-const bn=n=>String(n).replace(/\d/g,d=>"০১২৩৪৫৬৭৮৯"[d]);
+const bnDigits=n=>String(n).replace(/\d/g,d=>"০১২৩৪৫৬৭৮৯"[d]);
 const en=s=>String(s).replace(/[০-৯]/g,d=>"০১২৩৪৫৬৭৮৯".indexOf(d));
 const esc=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-/* নতুন ব্যবহারকারী-দৃশ্যমান লেখা এক জায়গায় */
+
+/* ===== LANGUAGE ===== */
+const LANG_KEY="mb_lang_v1";
+let lang=readStore(LANG_KEY)==="en"?"en":"bn";
+/* Display text dictionary. Data values (units, payment values, statuses, stored product names) are never translated. */
+const I18N={
+  bn:{
+    brand:"মনোহারি বাজার",
+    whatsapp:"হোয়াটসঅ্যাপ",
+    waAria:"হোয়াটসঅ্যাপে মেসেজ করুন",
+    cart:"কার্ট",
+    more:"আরও",
+    allProducts:"সব পণ্য",
+    menuContact:"যোগাযোগ ও ডেলিভারি",
+    menuOrderSheet:"অর্ডার শিট",
+    heroTitle:"আপনার প্রয়োজনের সবকিছু, এক জায়গায়",
+    heroSubtitle:"চাল, ডাল, তেল, সাবান — খুঁজুন, কার্টে যোগ করুন, ঘরে বসে অর্ডার করুন।",
+    searchPlaceholder:"কী খুঁজছেন? যেমন: চাল, সাবান, খাতা",
+    searchAria:"পণ্য খুঁজুন",
+    searchButton:"খুঁজুন",
+    chipsAria:"জনপ্রিয় ধরন",
+    trustCod:"💵 ক্যাশ অন ডেলিভারি",
+    trustCashback:"🎁 বিকাশ/নগদে ২% ক্যাশব্যাক",
+    trustPhone:"📞 ০১৬০৪-১৪৯১৫০",
+    resultsClear:"সব পণ্য দেখুন",
+    resultsText:"“{term}” এর ফলাফল · {count}টি পণ্য",
+    gridError:"পণ্য লোড করা যায়নি। ইন্টারনেট সংযোগ দেখে আবার চেষ্টা করুন।",
+    retry:"আবার চেষ্টা করুন",
+    gridNoMatch:"এই নামে কোনো পণ্য পাওয়া যায়নি।",
+    gridEmpty:"এখনো কোনো পণ্য যোগ করা হয়নি।",
+    add:"যোগ করুন",
+    inCart:"✓ কার্টে আছে",
+    decrease:"কমান",
+    increase:"বাড়ান",
+    outOfStock:"স্টক শেষ",
+    added:"কার্টে যোগ হয়েছে।",
+    ratingAria:"{max} এর মধ্যে {avg} রেটিং, {count} টি রিভিউ",
+    cartTitle:"আপনার কার্ট",
+    cartClose:"কার্ট বন্ধ করুন",
+    cartTotal:"মোট",
+    cartOpenSheet:"অর্ডার শিট খুলুন",
+    cartLoading:"পণ্য লোড হচ্ছে…",
+    cartEmpty:"কার্ট এখনো খালি। পণ্য যোগ করুন।",
+    cartOpenAria:"কার্ট খুলুন",
+    deliveryFree:"অভিনন্দন! আপনি {saved} ডেলিভারি সাশ্রয় করেছেন। সম্পূর্ণ ফ্রি ডেলিভারি!",
+    deliveryDiscount:"আপনি {saved} ডেলিভারি সাশ্রয় করছেন। আর {remain} কিনলে {maxSave} সাশ্রয়—ফ্রি ডেলিভারি!",
+    deliveryBase:"আর {toDiscount} কিনলে ডেলিভারি চার্জ {base} থেকে {discounted} হবে। আর {toFree} কিনলে সম্পূর্ণ ফ্রি ডেলিভারি!",
+    statusOpen0:"এখন খোলা আছে · রাত ১০টা পর্যন্ত",
+    statusOpen1:"১,৫০০ টাকা বা তার বেশি কেনাকাটায় ডেলিভারি ফ্রি",
+    statusOpen2:"বিকাশ/নগদে পেমেন্ট করলে ২% ক্যাশব্যাক",
+    statusLate:"দোকান খোলা আছে · রাত ৯টার পর অর্ডার আগামীকাল সকাল ৮–৯টায় পৌঁছাবে",
+    statusClosed:"এখন বন্ধ · সকাল ৮টায় খুলবে। অর্ডার দিয়ে রাখতে পারেন।",
+    hoursTitle:"খোলা থাকে",
+    hoursText:"প্রতিদিন সকাল ৮টা থেকে রাত ১০টা",
+    deliveryTitle:"ডেলিভারি",
+    deliveryText:"১,০০০ টাকার কম কেনাকাটায় ৫০ টাকা ডেলিভারি। ১,০০০ টাকা থেকে ১,৪৯৯ টাকা পর্যন্ত কেনাকাটায় ৩০ টাকা ডেলিভারি। ১,৫০০ টাকা বা বেশি কেনাকাটায় সম্পূর্ণ ফ্রি ডেলিভারি।",
+    contactTitle:"যোগাযোগ",
+    phoneLabel:"ফোন:",
+    phoneValue:"০১৬০৪-১৪৯১৫০",
+    waLabel:"হোয়াটসঅ্যাপ অর্ডার:",
+    waValue:"০১৯৬৯-৫১৭০৯৯",
+    addressLabel:"ঠিকানা:",
+    addressValue:"গিদ্দা নারায়ণপুর, পুরাতন সমাজ কল্যাণ",
+    footer:"© মনোহারি বাজার। পণ্যের দাম ও প্রাপ্যতা অর্ডারের আগে দোকানে নিশ্চিত করুন।",
+    sheetTitle:"অর্ডার শিট",
+    sheetCloseAria:"অর্ডার শিট বন্ধ করুন",
+    authNote:"এখনই কিছু কিনতে হবে না—স্বাধীনভাবে সব পণ্য দেখুন ও কার্টে রাখুন। অর্ডার নিশ্চিত করার সময়েই কেবল Google দিয়ে সাইন ইন করতে হবে।",
+    authGoogle:"Google দিয়ে সাইন ইন",
+    authRedirecting:"Google-এ নিয়ে যাওয়া হচ্ছে...",
+    authSignOut:"সাইন আউট",
+    customerFallback:"গ্রাহক",
+    fieldName:"আপনার নাম",
+    fieldPhone:"মোবাইল নম্বর",
+    fieldPhonePlaceholder:"০১৭XXXXXXXX",
+    fieldAddress:"ডেলিভারির সম্পূর্ণ ঠিকানা",
+    fieldAddressPlaceholder:"এলাকা, ইউনিয়ন/ওয়ার্ড, গ্রাম বা বাসার ঠিকানা",
+    paymentTitle:"পেমেন্ট",
+    payCod:"ক্যাশ অন ডেলিভারি",
+    payBkash:"বিকাশ",
+    payNagad:"নগদ",
+    payNote:"বিকাশ/নগদে পেমেন্টে প্রতি {per} টাকায় {cashback} টাকা ক্যাশব্যাক। অর্ডার নিশ্চিত করার আগে অগ্রিম পেমেন্ট করতে হবে। অর্ডার নিশ্চিতের পরে পেমেন্ট করলে ক্যাশব্যাক নেই।",
+    trxLabel:"বিকাশ/নগদের ট্রানজেকশন আইডি",
+    trxPlaceholder:"TrxID লিখুন",
+    paidBefore:"আমি অর্ডার নিশ্চিত করার আগেই পেমেন্ট সম্পন্ন করেছি",
+    noteLabel:"বিশেষ নির্দেশনা (ঐচ্ছিক)",
+    orderConfirm:"অর্ডার নিশ্চিত করুন",
+    orderSubmitting:"অর্ডার পাঠানো হচ্ছে...",
+    orderDoneTitle:"অর্ডার নিশ্চিত",
+    orderDoneHeading:"অর্ডার নিশ্চিত হয়েছে!",
+    orderDoneText:"ধন্যবাদ! আমরা আপনার অর্ডার পেয়েছি। আমাদের প্রতিনিধি শীঘ্রই ফোনে যোগাযোগ করে অর্ডারটি নিশ্চিত করবেন।",
+    orderDoneKeep:"এই অর্ডার নম্বরটি সংরক্ষণ করে রাখুন। যোগাযোগের সময় এটি বললে দ্রুত সহায়তা পাবেন।",
+    orderDoneClose:"কেনাকাটা চালিয়ে যান",
+    sumSubtotal:"পণ্যের মোট",
+    sumDelivery:"ডেলিভারি চার্জ",
+    sumFree:"বিনামূল্যে",
+    sumSaving:"ডেলিভারি সাশ্রয়",
+    sumTotal:"সর্বমোট",
+    sumEmpty:"কার্ট খালি। আগে পণ্য যোগ করুন।",
+    doneOrderNo:"অর্ডার নম্বর",
+    donePhone:"মোবাইল নম্বর",
+    doneTotal:"মোট পরিশোধযোগ্য",
+    errProductsLoading:"পণ্য লোড হচ্ছে, একটু অপেক্ষা করুন।",
+    errCartEmpty:"আগে কার্টে পণ্য যোগ করুন।",
+    errSignInRequired:"অর্ডার নিশ্চিত করতে আগে Google দিয়ে সাইন ইন করুন।",
+    errFieldsRequired:"নাম, মোবাইল নম্বর ও ঠিকানা দিন।",
+    errPhoneInvalid:"সঠিক মোবাইল নম্বর দিন, যেমন ০১৭XXXXXXXX।",
+    errWalletPayment:"ক্যাশব্যাক পেতে অর্ডার নিশ্চিত করার আগে পেমেন্ট করুন, TrxID দিন এবং নিশ্চিতকরণ বক্সে টিক দিন।",
+    afterHoursLate:"আমাদের অনলাইন শপ রাত ৯টার পর বন্ধ হয়ে যায়। তাই আপনার অর্ডারটি আমরা আগামীকাল সকাল ৮টা থেকে ৯টার মধ্যে পৌঁছে দেব, ইনশাআল্লাহ। এই ডেলিভারি সময়ে আপনার সম্মতি থাকলে OK চাপ দিয়ে অর্ডার কনফার্ম করুন।",
+    afterHoursEarly:"আমাদের দোকান এখন বন্ধ। আপনার অর্ডারটি আজ সকাল ৮টা থেকে ৯টার মধ্যে পৌঁছে দেওয়া হবে, ইনশাআল্লাহ। এই ডেলিভারি সময়ে সম্মতি থাকলে OK চাপুন।",
+    errAfterHoursDeclined:"আপনি ডেলিভারির সময়ে সম্মতি দেননি। অর্ডারটি পাঠানো হয়নি।",
+    errNoServer:"অর্ডার সার্ভারে পাঠানো যাচ্ছে না। একটু পরে আবার চেষ্টা করুন অথবা দোকানে ফোন করুন।",
+    errOrderFailed:"অর্ডার পাঠানো যায়নি। ইন্টারনেট সংযোগ দেখে আবার চেষ্টা করুন।",
+    authOk:"সাইন ইন সম্পন্ন। এবার অর্ডার নিশ্চিত করুন।",
+    authFail:"সাইন ইন সম্পন্ন হয়নি। আবার চেষ্টা করুন।",
+    errGoogleUnavailable:"Google সাইন ইন এখন পাওয়া যাচ্ছে না। একটু পরে আবার চেষ্টা করুন।",
+    errGoogleStart:"Google সাইন ইন শুরু করা যায়নি। আবার চেষ্টা করুন।",
+    msgSignedOut:"সাইন আউট হয়েছে। অর্ডার করতে আবার Google দিয়ে সাইন ইন করুন।",
+    announceOrderDone:"অর্ডার নিশ্চিত হয়েছে। অর্ডার নম্বর {code}",
+    back:"‹ পেছনে",
+    backAria:"পেছনে যান",
+    inStock:"স্টকে আছে",
+    buyNow:"এখনই কিনুন",
+    callOrder:"📞 ফোনে অর্ডার",
+    waAsk:"💬 হোয়াটসঅ্যাপে জিজ্ঞাসা করুন",
+    waAskText:"আসসালামু আলাইকুম, আমি {name} পণ্যটি সম্পর্কে জানতে চাই।",
+    galleryPrev:"আগের ছবি",
+    galleryNext:"পরের ছবি",
+    galleryViewAria:"ছবি {n} দেখুন",
+    galleryAlt:"{name} — ছবি {n}",
+    detailsHeading:"পণ্যের বিবরণ",
+    infoCategory:"ধরন",
+    infoUnit:"একক",
+    infoMinQty:"সর্বনিম্ন পরিমাণ",
+    infoDelivery:"ডেলিভারি",
+    infoPayment:"পেমেন্ট",
+    infoPaymentValue:"ক্যাশ অন ডেলিভারি, বিকাশ, নগদ",
+    deliveryInfo:"{discountMin} টাকার কমে {base}; {discountMin}–{discountMax} টাকায় {discounted}; {freeMin} টাকা বা বেশি হলে ফ্রি ডেলিভারি।",
+    relatedTitle:"সম্পর্কিত পণ্য",
+    relatedPrev:"আগের পণ্য",
+    relatedNext:"পরের পণ্য",
+    reviewsTitle:"রিভিউ ও রেটিং",
+    reviewsLoading:"রিভিউ লোড হচ্ছে…",
+    reviewVerified:"যাচাইকৃত ক্রেতা",
+    starAria:"{max} এর মধ্যে {n}",
+    reviewCount:"({count} টি রিভিউ)",
+    reviewCountOne:"({count} টি রিভিউ)",
+    reviewStatusPending:"অনুমোদনের অপেক্ষায়",
+    reviewStatusApproved:"প্রকাশিত",
+    reviewStatusRejected:"প্রকাশ করা হয়নি",
+    yourReview:"আপনার রিভিউ",
+    writeReview:"আপনার রিভিউ লিখুন",
+    updateReview:"আপডেট করুন",
+    submitReview:"রিভিউ জমা দিন",
+    updateReviewHint:"আপডেট করলে রিভিউ আবার যাচাইয়ের জন্য যাবে।",
+    deleteReview:"রিভিউ মুছুন",
+    reviewGuestNote:"রিভিউ জমা দিতে Google সাইন ইন লাগবে।",
+    ratingPickerAria:"স্টার রেটিং",
+    reviewCommentLabel:"আপনার মতামত (ঐচ্ছিক)",
+    reviewCommentPlaceholder:"পণ্যটি সম্পর্কে আপনার মতামত লিখুন (ঐচ্ছিক)",
+    reviewMore:"আরও দেখুন",
+    reviewLoadingMore:"লোড হচ্ছে…",
+    reviewSubmitSaving:"পাঠানো হচ্ছে…",
+    reviewDeleteConfirm:"নিশ্চিত? মুছুন",
+    reviewDeleting:"মুছছে…",
+    reviewEmpty:"এখনো কোনো রিভিউ নেই। প্রথম রিভিউটি আপনিই দিন!",
+    reviewsLoadError:"রিভিউ লোড করা যায়নি।",
+    errReviewRating:"আগে স্টার রেটিং বেছে নিন।",
+    errReviewSignIn:"রিভিউ জমা দিতে Google দিয়ে সাইন ইন করুন।",
+    errReviewSave:"রিভিউ সংরক্ষণ করা যায়নি। আবার চেষ্টা করুন।",
+    errReviewDelete:"রিভিউ মোছা যায়নি। আবার চেষ্টা করুন।",
+    errReviewDeleteSignIn:"রিভিউ মুছতে Google দিয়ে সাইন ইন করুন।",
+    reviewThanks:"ধন্যবাদ! আপনার রিভিউ যাচাইয়ের পর প্রকাশিত হবে।",
+    reviewDeleted:"আপনার রিভিউ মুছে ফেলা হয়েছে।"
+  },
+  en:{
+    brand:"Monohari Bazar",
+    whatsapp:"WhatsApp",
+    waAria:"Message us on WhatsApp",
+    cart:"Cart",
+    more:"More",
+    allProducts:"All products",
+    menuContact:"Contact & delivery",
+    menuOrderSheet:"Order sheet",
+    heroTitle:"Everything you need, in one place",
+    heroSubtitle:"Rice, lentils, oil, soap — search, add to cart, and order from home.",
+    searchPlaceholder:"What are you looking for? e.g. rice, soap, notebook",
+    searchAria:"Search products",
+    searchButton:"Search",
+    chipsAria:"Popular categories",
+    trustCod:"💵 Cash on Delivery",
+    trustCashback:"🎁 2% cashback on bKash/Nagad",
+    trustPhone:"📞 01604-149150",
+    resultsClear:"Show all products",
+    resultsText:"Results for “{term}” · {count} products",
+    gridError:"Could not load products. Check your internet connection and try again.",
+    retry:"Try again",
+    gridNoMatch:"No products found for this search.",
+    gridEmpty:"No products have been added yet.",
+    add:"Add",
+    inCart:"✓ In cart",
+    decrease:"Decrease",
+    increase:"Increase",
+    outOfStock:"Out of stock",
+    added:"added to cart.",
+    ratingAria:"{avg} out of {max}, {count} reviews",
+    cartTitle:"Your cart",
+    cartClose:"Close cart",
+    cartTotal:"Total",
+    cartOpenSheet:"Open order sheet",
+    cartLoading:"Loading products…",
+    cartEmpty:"Your cart is empty. Add some products.",
+    cartOpenAria:"Open cart",
+    deliveryFree:"Congrats! You saved {saved} on delivery. Free delivery unlocked!",
+    deliveryDiscount:"You're saving {saved} on delivery. Spend {remain} more to save {maxSave} and get free delivery!",
+    deliveryBase:"Spend {toDiscount} more and the delivery charge drops from {base} to {discounted}. Spend {toFree} more for free delivery!",
+    statusOpen0:"Open now · until 10 PM",
+    statusOpen1:"Free delivery on orders of ৳1,500 or more",
+    statusOpen2:"2% cashback on bKash/Nagad payments",
+    statusLate:"Open now · orders after 9 PM will arrive tomorrow between 8 AM and 9 AM",
+    statusClosed:"Closed now · opens at 8 AM. You can still place an order.",
+    hoursTitle:"Opening hours",
+    hoursText:"Every day, 8 AM to 10 PM",
+    deliveryTitle:"Delivery",
+    deliveryText:"Orders under ৳1,000: ৳50 delivery. Orders from ৳1,000 to ৳1,499: ৳30 delivery. Orders of ৳1,500 or more: free delivery.",
+    contactTitle:"Contact",
+    phoneLabel:"Phone:",
+    phoneValue:"01604-149150",
+    waLabel:"WhatsApp orders:",
+    waValue:"01969-517099",
+    addressLabel:"Address:",
+    addressValue:"Gidda Narayanpur, Puraton Samaj Kalyan",
+    footer:"© Monohari Bazar. Please confirm prices and availability with the shop before ordering.",
+    sheetTitle:"Order sheet",
+    sheetCloseAria:"Close order sheet",
+    authNote:"You do not need to buy anything now—browse all products freely and add them to your cart. You only need to sign in with Google when you confirm the order.",
+    authGoogle:"Sign in with Google",
+    authRedirecting:"Redirecting to Google...",
+    authSignOut:"Sign out",
+    customerFallback:"Customer",
+    fieldName:"Your name",
+    fieldPhone:"Mobile number",
+    fieldPhonePlaceholder:"017XXXXXXXX",
+    fieldAddress:"Full delivery address",
+    fieldAddressPlaceholder:"Area, union/ward, village or house address",
+    paymentTitle:"Payment",
+    payCod:"Cash on Delivery",
+    payBkash:"bKash",
+    payNagad:"Nagad",
+    payNote:"Pay with bKash/Nagad and get ৳{cashback} cashback on every ৳{per}. Pay in advance before confirming the order. There is no cashback if you pay after confirming the order.",
+    trxLabel:"bKash/Nagad transaction ID",
+    trxPlaceholder:"Enter TrxID",
+    paidBefore:"I have completed the payment before confirming the order",
+    noteLabel:"Special instructions (optional)",
+    orderConfirm:"Confirm order",
+    orderSubmitting:"Placing order...",
+    orderDoneTitle:"Order confirmed",
+    orderDoneHeading:"Order confirmed!",
+    orderDoneText:"Thank you! We have received your order. Our representative will call you shortly to confirm it.",
+    orderDoneKeep:"Keep this order number. Mention it when we contact you for faster help.",
+    orderDoneClose:"Continue shopping",
+    sumSubtotal:"Item subtotal",
+    sumDelivery:"Delivery charge",
+    sumFree:"Free",
+    sumSaving:"Delivery saving",
+    sumTotal:"Grand total",
+    sumEmpty:"Your cart is empty. Add products first.",
+    doneOrderNo:"Order number",
+    donePhone:"Mobile number",
+    doneTotal:"Total payable",
+    errProductsLoading:"Products are loading, please wait a moment.",
+    errCartEmpty:"Add products to the cart first.",
+    errSignInRequired:"Sign in with Google before confirming the order.",
+    errFieldsRequired:"Enter your name, mobile number and address.",
+    errPhoneInvalid:"Enter a valid mobile number, e.g. 017XXXXXXXX.",
+    errWalletPayment:"To get cashback, pay before confirming the order, enter the TrxID and tick the confirmation box.",
+    afterHoursLate:"Our online shop closes after 9 PM. Your order will be delivered tomorrow between 8 AM and 9 AM, InshaAllah. If you agree to this delivery time, press OK to confirm the order.",
+    afterHoursEarly:"Our shop is closed now. Your order will be delivered today between 8 AM and 9 AM, InshaAllah. If you agree to this delivery time, press OK.",
+    errAfterHoursDeclined:"You did not agree to the delivery time. The order was not sent.",
+    errNoServer:"The order cannot be sent to the server. Try again later or call the shop.",
+    errOrderFailed:"The order could not be sent. Check your internet connection and try again.",
+    authOk:"Sign-in complete. You can now confirm your order.",
+    authFail:"Sign-in did not complete. Please try again.",
+    errGoogleUnavailable:"Google sign-in is not available right now. Please try again later.",
+    errGoogleStart:"Could not start Google sign-in. Please try again.",
+    msgSignedOut:"You are signed out. Sign in with Google again to place an order.",
+    announceOrderDone:"Order confirmed. Order number {code}",
+    back:"‹ Back",
+    backAria:"Go back",
+    inStock:"In stock",
+    buyNow:"Buy now",
+    callOrder:"📞 Order by phone",
+    waAsk:"💬 Ask on WhatsApp",
+    waAskText:"Assalamu Alaikum, I want to know about the product {name}.",
+    galleryPrev:"Previous image",
+    galleryNext:"Next image",
+    galleryViewAria:"View image {n}",
+    galleryAlt:"{name} — image {n}",
+    detailsHeading:"Product details",
+    infoCategory:"Category",
+    infoUnit:"Unit",
+    infoMinQty:"Minimum quantity",
+    infoDelivery:"Delivery",
+    infoPayment:"Payment",
+    infoPaymentValue:"Cash on Delivery, bKash, Nagad",
+    deliveryInfo:"Under ৳{discountMin}: {base}; ৳{discountMin}–৳{discountMax}: {discounted}; ৳{freeMin} or more: free delivery.",
+    relatedTitle:"Related products",
+    relatedPrev:"Previous products",
+    relatedNext:"Next products",
+    reviewsTitle:"Reviews & ratings",
+    reviewsLoading:"Loading reviews…",
+    reviewVerified:"Verified buyer",
+    starAria:"{n} out of {max}",
+    reviewCount:"({count} reviews)",
+    reviewCountOne:"({count} review)",
+    reviewStatusPending:"Pending approval",
+    reviewStatusApproved:"Published",
+    reviewStatusRejected:"Not published",
+    yourReview:"Your review",
+    writeReview:"Write your review",
+    updateReview:"Update review",
+    submitReview:"Submit review",
+    updateReviewHint:"If you update, your review will go for verification again.",
+    deleteReview:"Delete review",
+    reviewGuestNote:"You need to sign in with Google to submit a review.",
+    ratingPickerAria:"Star rating",
+    reviewCommentLabel:"Your opinion (optional)",
+    reviewCommentPlaceholder:"Write your opinion about the product (optional)",
+    reviewMore:"Load more",
+    reviewLoadingMore:"Loading…",
+    reviewSubmitSaving:"Submitting…",
+    reviewDeleteConfirm:"Confirm? Delete",
+    reviewDeleting:"Deleting…",
+    reviewEmpty:"No reviews yet. Be the first to review!",
+    reviewsLoadError:"Could not load reviews.",
+    errReviewRating:"Choose a star rating first.",
+    errReviewSignIn:"Sign in with Google to submit a review.",
+    errReviewSave:"Could not save the review. Please try again.",
+    errReviewDelete:"Could not delete the review. Please try again.",
+    errReviewDeleteSignIn:"Sign in with Google to delete your review.",
+    reviewThanks:"Thank you! Your review will be published after verification.",
+    reviewDeleted:"Your review has been deleted."
+  }
+};
+/* Customer-facing display helpers. bn(n) keeps the old name but returns plain digits in English. */
+const bn=n=>lang==="en"?String(n):bnDigits(n);
+const UNIT_EN={পিস:"pc",কেজি:"kg",লিটার:"L",প্যাকেট:"pack",ডজন:"dozen",বোতল:"bottle",বস্তা:"sack",হালি:"hali (4 pcs)",কেস:"case"};
+function tForLang(forLang,key,vars){
+  const table=I18N[forLang]||I18N.bn;
+  let text=Object.prototype.hasOwnProperty.call(table,key)?table[key]:I18N.bn[key];
+  if(text===undefined||text===null)text=key;
+  text=String(text);
+  if(vars&&typeof vars==="object"){
+    text=text.replace(/\{([a-zA-Z0-9_]+)\}/g,(match,name)=>Object.prototype.hasOwnProperty.call(vars,name)?String(vars[name]):match);
+  }
+  return text;
+}
+function t(key,vars){
+  return tForLang(lang,key,vars);
+}
+function unitLabelFor(unit,forLang){
+  if(forLang==="en")return UNIT_EN[unit]||unit;
+  return unit;
+}
+function unitLabel(unit){
+  return unitLabelFor(unit,lang);
+}
+function money(n){
+  return lang==="en"?"৳"+bn(n):bn(n)+" টাকা";
+}
+function dateLocaleFor(forLang){
+  return forLang==="en"?"en-GB":"bn-BD";
+}
+function dateLocale(){
+  return dateLocaleFor(lang);
+}
+function pName(product){
+  if(!product)return "";
+  if(lang==="en"&&typeof product.ne==="string"&&product.ne.trim())return product.ne;
+  return product.n||"";
+}
+function pDesc(product){
+  if(!product)return "";
+  if(lang==="en"&&typeof product.de==="string"&&product.de.trim())return product.de;
+  return product.d||"";
+}
+function pCat(product){
+  if(!product)return "";
+  if(lang==="en"){
+    if(typeof product.ce==="string"&&product.ce.trim())return product.ce;
+    if(categoryEnMap[product.c])return categoryEnMap[product.c];
+  }
+  return product.c||"";
+}
+function pDetails(product){
+  if(!product)return "";
+  if(lang==="en"&&typeof product.dte==="string"&&product.dte.trim())return product.dte;
+  return product.dt||"";
+}
+/* Map each Bengali category to the most frequent non-empty English category among its products (first wins ties). */
+function rebuildCategoryEnMap(){
+  const byCategory=new Map();
+  P.forEach(x=>{
+    const ce=typeof x.ce==="string"?x.ce.trim():"";
+    if(!ce||!x.c)return;
+    if(!byCategory.has(x.c))byCategory.set(x.c,new Map());
+    const counts=byCategory.get(x.c);
+    counts.set(ce,(counts.get(ce)||0)+1);
+  });
+  const next={};
+  byCategory.forEach((counts,cat)=>{
+    let best="",bestCount=0;
+    counts.forEach((count,value)=>{
+      if(count>bestCount){
+        best=value;
+        bestCount=count;
+      }
+    });
+    if(best)next[cat]=best;
+  });
+  categoryEnMap=next;
+}
+/* Numbers that appear inside translated static text (for example the payment note) */
+function commaNumber(n){
+  return String(n).replace(/\B(?=(\d{3})+(?!\d))/g,",");
+}
+/* Refresh data-i18n-vars attributes whose values come from JS constants and active-language digits */
+function syncStaticVarAttrs(){
+  const payNote=$("payNote");
+  if(!payNote)return;
+  payNote.setAttribute("data-i18n-vars",JSON.stringify({
+    per:bn(commaNumber(DISCOUNT_AT)),
+    cashback:bn(Math.round(DISCOUNT_AT*0.02))
+  }));
+}
+function applyStaticTranslations(){
+  syncStaticVarAttrs();
+  document.querySelectorAll("[data-i18n]").forEach(el=>{
+    let vars=null;
+    const raw=el.getAttribute("data-i18n-vars");
+    if(raw){
+      try{vars=JSON.parse(raw);}catch(e){vars=null;}
+    }
+    el.textContent=t(el.getAttribute("data-i18n"),vars);
+  });
+  document.querySelectorAll("[data-i18n-placeholder]").forEach(el=>{
+    el.setAttribute("placeholder",t(el.getAttribute("data-i18n-placeholder")));
+  });
+  document.querySelectorAll("[data-i18n-aria-label]").forEach(el=>{
+    el.setAttribute("aria-label",t(el.getAttribute("data-i18n-aria-label")));
+  });
+  document.querySelectorAll("[data-i18n-title]").forEach(el=>{
+    el.setAttribute("title",t(el.getAttribute("data-i18n-title")));
+  });
+}
+function updateLangSwitch(){
+  document.querySelectorAll(".langsw button[data-lang]").forEach(btn=>{
+    btn.setAttribute("aria-pressed",String(btn.getAttribute("data-lang")===lang));
+  });
+}
+const HOME_TITLE_BN=document.title;
+const HOME_TITLE_EN="Monohari Bazar | Everyday essentials";
+function homeDocumentTitle(){
+  return lang==="en"?HOME_TITLE_EN:HOME_TITLE_BN;
+}
+function productDocumentTitle(product){
+  if(!product)return homeDocumentTitle();
+  return lang==="en"?pName(product)+" | Monohari Bazar":product.n+" | মনোহারি বাজার";
+}
+function rerenderOpenProduct(){
+  if(viewingProductId==null)return;
+  const product=P.find(p=>p.id===viewingProductId);
+  const view=$("productView");
+  if(!product||!view||view.hidden)return;
+  const galleryIndex=currentSlideIndex();
+  const scrollX=window.scrollX;
+  const scrollY=window.scrollY;
+  const oldForm=$("rvForm");
+  const reviewState=oldForm?{
+    productId:viewingProductId,
+    rating:reviewPickerValue(),
+    comment:$("rvComment")?$("rvComment").value:""
+  }:null;
+  stopRelatedCarousel();
+  view.innerHTML=productViewHTML(product);
+  bindGalleryScroll();
+  restoreGalleryPosition(galleryIndex);
+  const relatedWrap=view.querySelector(".rel-wrap");
+  if(relatedWrap)initRelatedCarousel(relatedWrap);
+  document.title=productDocumentTitle(product);
+  if(typeof loadReviews==="function"){
+    const restore=()=>restoreReviewFormState(reviewState);
+    const pending=loadReviews(product.id);
+    if(pending&&typeof pending.then==="function")pending.then(restore,restore);
+    restore();
+  }
+  window.scrollTo(scrollX,scrollY);
+}
+function setLang(next){
+  if(next!=="bn"&&next!=="en")return;
+  lang=next;
+  writeStore(LANG_KEY,lang);
+  if(document.documentElement)document.documentElement.lang=lang;
+  homeTitle=homeDocumentTitle();
+  document.title=homeTitle;
+  updateLangSwitch();
+  applyStaticTranslations();
+  renderStatusBar();
+  renderHeroChips();
+  grid();
+  render();
+  updateResultsBar();
+  updateDeliveryProgress();
+  updateCustomerAuthBox();
+  renderCheckoutMessage();
+  if($("sheet")&&$("sheet").classList.contains("on")){
+    if(lastOrderDone&&$("orderDone")&&!$("orderDone").hidden){
+      renderOrderDoneView(lastOrderDone);
+    }else{
+      sum();
+    }
+    updateSheetTitle();
+  }
+  rerenderOpenProduct();
+}
+if(lang==="en"){
+  if(document.documentElement)document.documentElement.lang="en";
+  document.title=HOME_TITLE_EN;
+  applyStaticTranslations();
+}
+updateLangSwitch();
+document.addEventListener("click",event=>{
+  const button=event.target&&event.target.closest?event.target.closest(".langsw button[data-lang]"):null;
+  if(!button)return;
+  setLang(button.getAttribute("data-lang"));
+});
+
+/* Data constants used by admin and existing quantity rules; never translated. */
 const STR={
-  add:"যোগ করুন",
-  inCart:"✓ কার্টে আছে",
-  decrease:"কমান",
-  increase:"বাড়ান",
-  outOfStock:"স্টক শেষ",
-  added:"কার্টে যোগ হয়েছে।",
   step:"ধাপ",
-  gram:"গ্রাম",
-  milli:"মিলি",
   kg:"কেজি",
   liter:"লিটার"
 };
@@ -76,20 +606,29 @@ function roundQty(qty){
 function lineTotal(product,qty){
   return Math.round(product.p*qty);
 }
-function formatQty(qty,unit){
+function formatQtyForLang(qty,unit,forLang){
   const value=Number(qty)||0;
+  const digits=n=>forLang==="en"?String(n):bnDigits(n);
   if(unit===STR.kg||unit===STR.liter){
     const isWeight=unit===STR.kg;
-    const smallUnit=isWeight?STR.gram:STR.milli;
-    const wholeUnit=isWeight?STR.kg:STR.liter;
+    const smallUnit=isWeight?(forLang==="en"?"g":"গ্রাম"):(forLang==="en"?"ml":"মিলি");
+    const wholeUnit=isWeight?(forLang==="en"?"kg":STR.kg):(forLang==="en"?"L":STR.liter);
     const small=Math.round(value*1000);
     const whole=Math.floor(small/1000);
     const rest=small%1000;
-    if(whole===0)return bn(rest)+" "+smallUnit;
-    if(rest===0)return bn(whole)+" "+wholeUnit;
-    return bn(whole)+" "+wholeUnit+" "+bn(rest)+" "+smallUnit;
+    if(whole===0)return digits(rest)+" "+smallUnit;
+    if(rest===0)return digits(whole)+" "+wholeUnit;
+    return digits(whole)+" "+wholeUnit+" "+digits(rest)+" "+smallUnit;
   }
-  return unit?bn(value)+" "+unit:bn(value);
+  const unitText=unitLabelFor(unit,forLang);
+  return unit?digits(value)+" "+unitText:digits(value);
+}
+function formatQty(qty,unit){
+  return formatQtyForLang(qty,unit,lang);
+}
+/* Admin lists, CSV and order payload formatting stay in the original Bengali format. */
+function formatQtyBn(qty,unit){
+  return formatQtyForLang(qty,unit,"bn");
 }
 
 const cats=()=>[...new Set(P.map(x=>x.c))];
@@ -145,7 +684,7 @@ function visibleProducts(){
   const needle=q.trim().toLowerCase();
   if(!needle)return P;
   return P.filter(x=>{
-    const haystack=(x.n+" "+x.d+" "+x.c).toLowerCase();
+    const haystack=[x.n,x.d,x.c,x.ne,x.de,x.ce,categoryEnMap[x.c]].map(value=>value==null?"":String(value)).join(" ").toLowerCase();
     return haystack.includes(needle);
   });
 }
@@ -155,12 +694,12 @@ function grid(){
     return;
   }
   if(productsState==="error"){
-    $("grid").innerHTML='<div class="empty"><p>পণ্য লোড করা যায়নি। ইন্টারনেট সংযোগ দেখে আবার চেষ্টা করুন।</p><button type="button" id="retryProducts" class="ib">আবার চেষ্টা করুন</button></div>';
+    $("grid").innerHTML=`<div class="empty"><p>${esc(t("gridError"))}</p><button type="button" id="retryProducts" class="ib">${esc(t("retry"))}</button></div>`;
     return;
   }
   const L=visibleProducts();
   if(!L.length){
-    $("grid").innerHTML=q.trim()?'<p class="empty">এই নামে কোনো পণ্য পাওয়া যায়নি।</p>':'<p class="empty">এখনো কোনো পণ্য যোগ করা হয়নি।</p>';
+    $("grid").innerHTML=`<p class="empty">${esc(t(q.trim()?"gridNoMatch":"gridEmpty"))}</p>`;
     return;
   }
   $("grid").innerHTML=L.map(productCardHTML).join("");
@@ -176,8 +715,8 @@ function ratingHTML(product){
     stars+=`<span class="${n<=filled?"on":"off"}" aria-hidden="true">★</span>`;
   }
   const avgText=bn(avg.toFixed(1));
-  const label=`${bn(5)} এর মধ্যে ${avgText} রেটিং, ${bn(stats.count)} টি রিভিউ`;
-  return `<span class="rate-stars" role="img" aria-label="${label}">${stars}</span><span class="rate-num">${avgText}</span><span class="rate-cnt">(${bn(stats.count)})</span>`;
+  const label=t("ratingAria",{max:bn(5),avg:avgText,count:bn(stats.count)});
+  return `<span class="rate-stars" role="img" aria-label="${esc(label)}">${stars}</span><span class="rate-num">${avgText}</span><span class="rate-cnt">(${bn(stats.count)})</span>`;
 }
 /* Load the approved-review summary once per product refresh; errors leave the map empty. */
 async function loadRatingStats(){
@@ -211,10 +750,12 @@ function patchCardRatings(){
 }
 /* কার্ডের মার্কআপ—গ্রিড ও সম্পর্কিত পণ্যের রো দুই জায়গাতেই একই */
 function productCardHTML(product){
-  return `<article class="item" data-id="${esc(product.id)}"><div class="swatch${product.img?" has":""}" style="background:${esc(product.k)}">${product.img?`<img src="${esc(product.img)}" alt="${esc(product.n)}" loading="lazy">`:esc(product.n[0])}</div>
-  <div class="body"><h3><a class="pv-link" href="#product-${esc(product.id)}">${esc(product.n)}</a></h3><small>${esc(product.d||product.c)}</small>
+  const name=pName(product);
+  const description=pDesc(product)||pCat(product);
+  return `<article class="item" data-id="${esc(product.id)}"><div class="swatch${product.img?" has":""}" style="background:${esc(product.k)}">${product.img?`<img src="${esc(product.img)}" alt="${esc(name)}" loading="lazy">`:esc(name[0])}</div>
+  <div class="body"><h3><a class="pv-link" href="#product-${esc(product.id)}">${esc(name)}</a></h3><small>${esc(description)}</small>
   <div class="rate" data-rate>${ratingHTML(product)}</div>
-  <div class="price">${bn(product.p)} টাকা<small> / ${esc(product.u)}</small></div>
+  <div class="price">${money(product.p)}<small> / ${esc(unitLabel(product.u))}</small></div>
   <div class="incart" data-incart>${cardInCartHTML(product)}</div>
   <div class="ctl" data-ctl>${cardControlHTML(product)}</div></div></article>`;
 }
@@ -222,13 +763,13 @@ function productCardHTML(product){
 function cardInCartHTML(product){
   const qty=cart[product.id];
   if(!qty)return "";
-  return `${STR.inCart} · ${bn(lineTotal(product,qty))} টাকা`;
+  return `${t("inCart")} · ${money(lineTotal(product,qty))}`;
 }
 function cardControlHTML(product){
-  if(product.o)return `<button class="add" type="button" disabled>${STR.outOfStock}</button>`;
+  if(product.o)return `<button class="add" type="button" disabled>${t("outOfStock")}</button>`;
   const qty=cart[product.id];
-  if(!qty)return `<button class="add" type="button" data-act="add">${STR.add}</button>`;
-  return `<div class="stepper"><button type="button" data-act="dec" aria-label="${STR.decrease}">−</button><span>${esc(formatQty(qty,product.u))}</span><button type="button" data-act="inc" aria-label="${STR.increase}">+</button></div>`;
+  if(!qty)return `<button class="add" type="button" data-act="add">${t("add")}</button>`;
+  return `<div class="stepper"><button type="button" data-act="dec" aria-label="${esc(t("decrease"))}">−</button><span>${esc(formatQty(qty,product.u))}</span><button type="button" data-act="inc" aria-label="${esc(t("increase"))}">+</button></div>`;
 }
 function refreshCardControl(id){
   const product=P.find(p=>p.id==id);
@@ -275,7 +816,7 @@ function onProductControlClick(event){
     card.classList.add("just-added");
     setTimeout(()=>card.classList.remove("just-added"),650);
     flyToCart(card,flySource);
-    announce(product.n+" "+STR.added);
+    announce(pName(product)+" "+t("added"));
     return;
   }
   if(button.dataset.act==="inc"){
@@ -285,7 +826,7 @@ function onProductControlClick(event){
     add(id,-step);
     bumpCart();
   }
-  if(cart[id])announce(product.n+" — "+formatQty(cart[id],product.u));
+  if(cart[id])announce(pName(product)+" — "+formatQty(cart[id],product.u));
 }
 /* কার্ডের যেকোনো জায়গায় ট্যাপ → #product-ID; স্টেপার/বাটন/লিংক বাদ */
 function onCardNavigateClick(event){
@@ -364,12 +905,12 @@ function render(){
     const qty=cart[id];
     const step=normalizeStep(product.s);
     const total=lineTotal(product,qty);
-    return `<div class="line"><div><strong>${esc(product.n)}</strong><br><small>${bn(product.p)} টাকা / ${esc(product.u)}</small><br><b class="lt">${bn(total)} টাকা</b></div>
-    <div class="qty"><button type="button" data-id="${id}" data-d="${-step}" aria-label="${STR.decrease}">−</button><span>${esc(formatQty(qty,product.u))}</span><button type="button" data-id="${id}" data-d="${step}" aria-label="${STR.increase}">+</button></div></div>`;
+    return `<div class="line"><div><strong>${esc(pName(product))}</strong><br><small>${money(product.p)} / ${esc(unitLabel(product.u))}</small><br><b class="lt">${money(total)}</b></div>
+    <div class="qty"><button type="button" data-id="${id}" data-d="${-step}" aria-label="${esc(t("decrease"))}">−</button><span>${esc(formatQty(qty,product.u))}</span><button type="button" data-id="${id}" data-d="${step}" aria-label="${esc(t("increase"))}">+</button></div></div>`;
   }).join("");
-  const placeholder=productsState==="loading"?"পণ্য লোড হচ্ছে…":"কার্ট এখনো খালি। পণ্য যোগ করুন।";
+  const placeholder=t(productsState==="loading"?"cartLoading":"cartEmpty");
   $("lines").innerHTML=lines||`<div class="empty">${placeholder}</div>`;
-  $("total").textContent=bn(sub())+" টাকা";
+  $("total").textContent=money(sub());
   $("cnt").textContent=bn(ids.length);
   if($("floatCnt"))$("floatCnt").textContent=bn(ids.length);
   if(typeof updateDeliveryProgress==="function")updateDeliveryProgress();
@@ -401,31 +942,68 @@ document.querySelectorAll('input[name="pay"]').forEach(r=>r.addEventListener("ch
 function deliveryFee(){const s=sub();return s>=FREE_DELIVERY_AT?0:(s>=DISCOUNT_AT?DISCOUNT_DELIVERY:BASE_DELIVERY)}
 function updateDeliveryProgress(){
   const s=sub(),f=deliveryFee(),saved=BASE_DELIVERY-f;let msg="";
-  if(s>=FREE_DELIVERY_AT)msg="অভিনন্দন! আপনি ৫০ টাকা ডেলিভারি সাশ্রয় করেছেন। সম্পূর্ণ ফ্রি ডেলিভারি!";
-  else if(s>=DISCOUNT_AT)msg=`আপনি ২০ টাকা ডেলিভারি সাশ্রয় করছেন। আর ${bn(FREE_DELIVERY_AT-s)} টাকা কিনলে ৫০ টাকা সাশ্রয়—ফ্রি ডেলিভারি!`;
-  else msg=`আর ${bn(DISCOUNT_AT-s)} টাকা কিনলে ডেলিভারি চার্জ ৫০ টাকা থেকে ৩০ টাকা হবে। আর ${bn(FREE_DELIVERY_AT-s)} টাকা কিনলে সম্পূর্ণ ফ্রি ডেলিভারি!`;
+  if(s>=FREE_DELIVERY_AT){
+    msg=t("deliveryFree",{saved:money(saved)});
+  }else if(s>=DISCOUNT_AT){
+    msg=t("deliveryDiscount",{saved:money(saved),remain:money(FREE_DELIVERY_AT-s),maxSave:money(BASE_DELIVERY)});
+  }else{
+    msg=t("deliveryBase",{toDiscount:money(DISCOUNT_AT-s),base:money(BASE_DELIVERY),discounted:money(DISCOUNT_DELIVERY),toFree:money(FREE_DELIVERY_AT-s)});
+  }
   const pct=Math.min(100,Math.max(0,s/FREE_DELIVERY_AT*100));
   const block=`${msg}<div class="track"><div class="fill" style="width:${pct}%"></div></div>`;
   if($("deliveryProgress"))$("deliveryProgress").innerHTML=block;
   if($("deliveryProgressCart"))$("deliveryProgressCart").innerHTML=block;
 }
+/* Checkout messages are tracked by I18N key so a language change can re-translate them */
+function setCheckoutMessage(key,vars){
+  const el=$("err");
+  if(!el)return;
+  el.dataset.key=key||"";
+  el.dataset.vars=vars?JSON.stringify(vars):"";
+  el.textContent=key?t(key,vars):"";
+}
+function clearCheckoutMessage(){
+  setCheckoutMessage("",null);
+}
+function checkoutMessageKey(){
+  const el=$("err");
+  return el&&el.dataset.key?el.dataset.key:"";
+}
+function renderCheckoutMessage(){
+  const el=$("err");
+  if(!el)return;
+  const key=el.dataset.key||"";
+  let vars=null;
+  if(el.dataset.vars){
+    try{vars=JSON.parse(el.dataset.vars);}catch(e){vars=null;}
+  }
+  el.textContent=key?t(key,vars):"";
+}
+let lastOrderDone=null;
 function sum(){
   const ids=Object.keys(cart),s=sub(),f=deliveryFee(),total=s+f;
   const lines=ids.map(id=>{
     const product=P.find(p=>p.id==id);
     if(!product)return "";
-    return `<div><span>${esc(product.n)} × ${esc(formatQty(cart[id],product.u))}</span><span>${bn(lineTotal(product,cart[id]))} টাকা</span></div>`;
+    return `<div><span>${esc(pName(product))} × ${esc(formatQty(cart[id],product.u))}</span><span>${esc(money(lineTotal(product,cart[id])))}</span></div>`;
   }).join("");
-  $("sum").innerHTML=lines?lines+`<div><span>পণ্যের মোট</span><span>${bn(s)} টাকা</span></div><div><span>ডেলিভারি চার্জ</span><span>${f===0?"বিনামূল্যে":bn(f)+" টাকা"}</span></div><div><span>ডেলিভারি সাশ্রয়</span><span>${bn(BASE_DELIVERY-f)} টাকা</span></div><div style="font-weight:700"><span>সর্বমোট</span><span>${bn(total)} টাকা</span></div>`:"কার্ট খালি। আগে পণ্য যোগ করুন।";
+  const deliveryText=f===0?esc(t("sumFree")):esc(money(f));
+  $("sum").innerHTML=lines?lines+`<div><span>${esc(t("sumSubtotal"))}</span><span>${esc(money(s))}</span></div><div><span>${esc(t("sumDelivery"))}</span><span>${deliveryText}</span></div><div><span>${esc(t("sumSaving"))}</span><span>${esc(money(BASE_DELIVERY-f))}</span></div><div style="font-weight:700"><span>${esc(t("sumTotal"))}</span><span>${esc(money(total))}</span></div>`:esc(t("sumEmpty"));
   updateDeliveryProgress();
 }
+function updateSheetTitle(){
+  const title=$("shtitle");
+  if(!title)return;
+  const done=$("orderDone")&&!$("orderDone").hidden;
+  title.textContent=t(done?"orderDoneTitle":"sheetTitle");
+}
 
-function openSheet(){close_();closeMenu();resetSheetView();sum();updateCustomerAuthBox();
+function openSheet(){close_();closeMenu();resetSheetView();sum();updateCustomerAuthBox();updateSheetTitle();
   $("ov").classList.add("on");$("sheet").classList.add("on");$("sheet").setAttribute("aria-hidden","false");
   /* Google থেকে ফেরার URL-এ ত্রুটি থাকলে শিট খোলার সময় একবার দেখানো হয় */
   if(oauthErrorPending){
     oauthErrorPending=false;
-    $("err").textContent=AUTH_FAIL_TEXT;
+    setCheckoutMessage("authFail");
   }
 }
 function closeSheet(){$("sheet").classList.remove("on");$("sheet").setAttribute("aria-hidden","true");if(!$("adm").classList.contains("on"))$("ov").classList.remove("on")}
@@ -460,43 +1038,43 @@ function normalizePhone(text){
 let submitting=false;
 $("order").onclick=async()=>{
   if(submitting)return;
-  if(productsState!=="ready"){$("err").textContent="পণ্য লোড হচ্ছে, একটু অপেক্ষা করুন।";return;}
+  if(productsState!=="ready"){setCheckoutMessage("errProductsLoading");return;}
   const ids=Object.keys(cart);
-  if(!ids.length){$("err").textContent="আগে কার্টে পণ্য যোগ করুন।";return}
+  if(!ids.length){setCheckoutMessage("errCartEmpty");return}
   if(!customerUser){
-    $("err").textContent="অর্ডার নিশ্চিত করতে আগে Google দিয়ে সাইন ইন করুন।";
+    setCheckoutMessage("errSignInRequired");
     focusGoogleSignIn();
     return;
   }
   const nm=$("nm").value.trim(),ad=$("ad").value.trim();
   const ph=normalizePhone($("ph").value);
-  if(!nm||!ph||!ad){$("err").textContent="নাম, মোবাইল নম্বর ও ঠিকানা দিন।";return}
-  if(!/^(\+?88)?01[3-9]\d{8}$/.test(ph)){$("err").textContent="সঠিক মোবাইল নম্বর দিন, যেমন ০১৭XXXXXXXX।";return}
-  $("err").textContent="";
+  if(!nm||!ph||!ad){setCheckoutMessage("errFieldsRequired");return}
+  if(!/^(\+?88)?01[3-9]\d{8}$/.test(ph)){setCheckoutMessage("errPhoneInvalid");return}
+  clearCheckoutMessage();
   const s=sub(),f=deliveryFee(),total=s+f,pay=document.querySelector('input[name="pay"]:checked').value,nt=$("nt").value.trim();
   const isWallet=pay==="বিকাশ"||pay==="নগদ",trxid=$("trxid").value.trim(),paidBefore=$("paidBefore").checked;
-  if(isWallet&&(!paidBefore||!trxid)){$("err").textContent="ক্যাশব্যাক পেতে অর্ডার নিশ্চিত করার আগে পেমেন্ট করুন, TrxID দিন এবং নিশ্চিতকরণ বক্সে টিক দিন।";return;}
+  if(isWallet&&(!paidBefore||!trxid)){setCheckoutMessage("errWalletPayment");return;}
   const cashback=isWallet&&paidBefore?Math.round(s*0.02):0;
   /* দোকান বন্ধ থাকলে (রাত ৯টার পর বা সকাল ৮টার আগে) ডেলিভারি সময়ের সম্মতি নেওয়া হয় */
   const bdHour=getBangladeshHour();
-  let afterHoursMsg="";
+  let afterHoursKey="";
   if(bdHour>=21){
-    afterHoursMsg="আমাদের অনলাইন শপ রাত ৯টার পর বন্ধ হয়ে যায়। তাই আপনার অর্ডারটি আমরা আগামীকাল সকাল ৮টা থেকে ৯টার মধ্যে পৌঁছে দেব, ইনশাআল্লাহ। এই ডেলিভারি সময়ে আপনার সম্মতি থাকলে OK চাপ দিয়ে অর্ডার কনফার্ম করুন।";
+    afterHoursKey="afterHoursLate";
   }else if(bdHour<8){
-    afterHoursMsg="আমাদের দোকান এখন বন্ধ। আপনার অর্ডারটি আজ সকাল ৮টা থেকে ৯টার মধ্যে পৌঁছে দেওয়া হবে, ইনশাআল্লাহ। এই ডেলিভারি সময়ে সম্মতি থাকলে OK চাপুন।";
+    afterHoursKey="afterHoursEarly";
   }
-  if(afterHoursMsg&&!window.confirm(afterHoursMsg)){
-    $("err").textContent="আপনি ডেলিভারির সময়ে সম্মতি দেননি। অর্ডারটি পাঠানো হয়নি।";
+  if(afterHoursKey&&!window.confirm(t(afterHoursKey))){
+    setCheckoutMessage("errAfterHoursDeclined");
     return;
   }
   /* অর্ডার তৈরি */
   const items=ids.map(id=>{const x=P.find(p=>p.id==id);return {id:x.id,name:x.n,qty:cart[id],price:x.p,unit:x.u}});
-  const itemsSummaryText=items.map(i=>`${i.name} × ${formatQty(i.qty,i.unit)} = ${Math.round(Number(i.price)*Number(i.qty))} টাকা`).join("; ");
+  const itemsSummaryText=items.map(i=>`${i.name} × ${formatQtyBn(i.qty,i.unit)} = ${Math.round(Number(i.price)*Number(i.qty))} টাকা`).join("; ");
   let order_code=generateOrderCode();
   const btn=$("order");
-  submitting=true;btn.disabled=true;btn.textContent="অর্ডার পাঠানো হচ্ছে...";
-  const fail=msg=>{submitting=false;btn.disabled=false;btn.textContent="অর্ডার নিশ্চিত করুন";$("err").textContent=msg};
-  if(!sb){fail("অর্ডার সার্ভারে পাঠানো যাচ্ছে না। একটু পরে আবার চেষ্টা করুন অথবা দোকানে ফোন করুন।");return;}
+  submitting=true;btn.disabled=true;btn.textContent=t("orderSubmitting");
+  const fail=key=>{submitting=false;btn.disabled=false;btn.textContent=t("orderConfirm");setCheckoutMessage(key)};
+  if(!sb){fail("errNoServer");return;}
   /* order_code UNIQUE; একই কোড থাকলে (23505) নতুন কোড নিয়ে সর্বোচ্চ ৩ বার চেষ্টা */
   let insertError=null;
   for(let attempt=0;attempt<3;attempt++){
@@ -512,7 +1090,7 @@ $("order").onclick=async()=>{
   }
   if(insertError){
     console.error("order insert failed:",insertError);
-    fail("অর্ডার পাঠানো যায়নি। ইন্টারনেট সংযোগ দেখে আবার চেষ্টা করুন।");
+    fail("errOrderFailed");
     return;
   }
   /* Google Sheet ব্যাকআপ—ব্যর্থ হলেও গ্রাহক আটকাবেন না */
@@ -531,21 +1109,27 @@ $("order").onclick=async()=>{
   document.querySelector('input[name="pay"]').checked=true;
   close_();
   showOrderDone({code:order_code,phone:ph,total});
-  submitting=false;btn.disabled=false;btn.textContent="অর্ডার নিশ্চিত করুন";
-  announce("অর্ডার নিশ্চিত হয়েছে। অর্ডার নম্বর "+order_code);
+  submitting=false;btn.disabled=false;btn.textContent=t("orderConfirm");
+  announce(t("announceOrderDone",{code:order_code}));
 };
 /* অর্ডার নিশ্চিত হওয়ার পর দেখানো স্ক্রিন */
+function renderOrderDoneView(o){
+  $("doneSummary").innerHTML=`<div><span>${esc(t("doneOrderNo"))}</span><span class="code">${esc(o.code)}</span></div>
+    <div><span>${esc(t("donePhone"))}</span><span>${esc(bn(o.phone))}</span></div>
+    <div style="font-weight:700"><span>${esc(t("doneTotal"))}</span><span>${esc(money(o.total))}</span></div>`;
+}
 function showOrderDone(o){
-  $("doneSummary").innerHTML=`<div><span>অর্ডার নম্বর</span><span class="code">${esc(o.code)}</span></div>
-    <div><span>মোবাইল নম্বর</span><span>${esc(bn(o.phone))}</span></div>
-    <div style="font-weight:700"><span>মোট পরিশোধযোগ্য</span><span>${bn(o.total)} টাকা</span></div>`;
+  lastOrderDone={code:o.code,phone:o.phone,total:o.total};
+  renderOrderDoneView(lastOrderDone);
   $("checkoutBody").hidden=true;$("orderDone").hidden=false;
-  $("shtitle").textContent="অর্ডার নিশ্চিত";
+  updateSheetTitle();
   $("sheet").scrollTop=0;
 }
 function resetSheetView(){
   if(!$("orderDone")||$("orderDone").hidden)return;
-  $("orderDone").hidden=true;$("checkoutBody").hidden=false;$("shtitle").textContent="অর্ডার শিট";
+  lastOrderDone=null;
+  $("orderDone").hidden=true;$("checkoutBody").hidden=false;
+  updateSheetTitle();
 }
 $("doneClose").onclick=()=>{resetSheetView();closeSheet()};
 
@@ -576,8 +1160,9 @@ async function refreshProducts(){
   productsState="ready";
   P=(data||[]).map(x=>{
     const im=Array.isArray(x.images)&&x.images.length?x.images:(x.image_url?[x.image_url]:[]);
-    return {id:x.id,n:x.name,c:x.category,u:x.unit,p:Number(x.price),d:x.description||"",dt:x.details||"",k:x.color||"#216344",img:im[0]||"",im,o:!!x.out_of_stock,s:normalizeStep(x.step),fq:Number(x.first_qty)||0};
+    return {id:x.id,n:x.name,c:x.category,u:x.unit,p:Number(x.price),d:x.description||"",dt:x.details||"",ne:x.name_en||"",de:x.description_en||"",dte:x.details_en||"",ce:x.category_en||"",k:x.color||"#216344",img:im[0]||"",im,o:!!x.out_of_stock,s:normalizeStep(x.step),fq:Number(x.first_qty)||0};
   });
+  rebuildCategoryEnMap();
   applyAll();
 }
 /* Admin login dialog (#loginDialog): credentials are entered in the modal form */
@@ -653,9 +1238,7 @@ $("loginDialog").addEventListener("close",()=>{
    শুধু অর্ডার নিশ্চিত করার সময় Google সাইন ইন লাগে। গ্রাহক লগইন
    কখনো #adm অ্যাক্সেস দেয় না—সেটি শুধু shop_admins + adminUser দিয়েই হয়। */
 let customerUser=null;
-/* সাইন-ইন ফেরার মেসেজ এক জায়গায়, যাতে লেখা বদলে না যায় */
-const AUTH_OK_TEXT="সাইন ইন সম্পন্ন। এবার অর্ডার নিশ্চিত করুন।";
-const AUTH_FAIL_TEXT="সাইন ইন সম্পন্ন হয়নি। আবার চেষ্টা করুন।";
+/* সাইন-ইন ফেরার মেসেজ I18N key দিয়ে চিহ্নিত হয় (authOk / authFail) */
 /* Google থেকে ফেরার URL-এ error / error_description আছে কি না */
 function oauthErrorInUrl(){
   try{
@@ -693,7 +1276,7 @@ function updateCustomerAuthBox(){
   if(customerUser){
     const name=customerName(customerUser);
     note.hidden=true;btn.hidden=true;who.hidden=false;
-    $("custName").textContent=name||"গ্রাহক";
+    $("custName").textContent=name||t("customerFallback");
     const email=customerUser.email||"";
     $("custEmail").textContent=email&&email!==name?email:"";
     $("custEmail").hidden=!$("custEmail").textContent;
@@ -708,8 +1291,8 @@ function setCustomerUser(user){
   updateCustomerAuthBox();
   if(typeof syncReviewAuthUI==="function")syncReviewAuthUI();
   /* সেশন দেরিতে এলে খোলা শিটের ব্যর্থ বার্তাটি সফল বার্তায় বদলে যায় */
-  if(customerUser&&$("sheet").classList.contains("on")&&$("err").textContent===AUTH_FAIL_TEXT){
-    $("err").textContent=AUTH_OK_TEXT;
+  if(customerUser&&$("sheet").classList.contains("on")&&checkoutMessageKey()==="authFail"){
+    setCheckoutMessage("authOk");
   }
 }
 /* অর্ডার গেটে সাইন-ইন বাটনটি সাময়িকভাবে হাইলাইট ও ফোকাস করা হয় */
@@ -724,7 +1307,7 @@ function focusGoogleSignIn(){
 async function startGoogleSignIn(withCheckoutResume=true){
   const btn=$("googleSignIn");
   if(!sb){
-    if(withCheckoutResume&&$("err"))$("err").textContent="Google সাইন ইন এখন পাওয়া যাচ্ছে না। একটু পরে আবার চেষ্টা করুন।";
+    if(withCheckoutResume)setCheckoutMessage("errGoogleUnavailable");
     return false;
   }
   /* চেকআউট থেকে গেলে ফর্ম ও পেমেন্ট পছন্দ সংরক্ষণ; TrxID কখনো সংরক্ষণ হয় না */
@@ -732,28 +1315,27 @@ async function startGoogleSignIn(withCheckoutResume=true){
     const payChoice=document.querySelector('input[name="pay"]:checked');
     writeStore(RESUME_KEY,{ts:Date.now(),name:$("nm").value,phone:$("ph").value,address:$("ad").value,note:$("nt").value,pay:payChoice?payChoice.value:""});
   }
-  const label=btn?btn.textContent:"";
   if(btn){
     btn.disabled=true;
-    btn.textContent="Google-এ নিয়ে যাওয়া হচ্ছে...";
+    btn.textContent=t("authRedirecting");
   }
   try{
     const {error}=await sb.auth.signInWithOAuth({provider:"google",options:{redirectTo:window.location.origin+window.location.pathname}});
     if(error){
       if(btn){
         btn.disabled=false;
-        btn.textContent=label;
+        btn.textContent=t("authGoogle");
       }
-      if(withCheckoutResume&&$("err"))$("err").textContent="Google সাইন ইন শুরু করা যায়নি। আবার চেষ্টা করুন।";
+      if(withCheckoutResume)setCheckoutMessage("errGoogleStart");
       return false;
     }
     return true;
   }catch(e){
     if(btn){
       btn.disabled=false;
-      btn.textContent=label;
+      btn.textContent=t("authGoogle");
     }
-    if(withCheckoutResume&&$("err"))$("err").textContent="Google সাইন ইন শুরু করা যায়নি। আবার চেষ্টা করুন।";
+    if(withCheckoutResume)setCheckoutMessage("errGoogleStart");
     return false;
   }
 }
@@ -767,7 +1349,7 @@ if($("custSignOut"))$("custSignOut").onclick=async()=>{
   setCustomerUser(null);
   /* অ্যাডমিন ও গ্রাহক একই Supabase সেশন ভাগ করেন */
   if(adminUser){adminUser=null;adminButton();if($("adm").classList.contains("on"))closeAdm();}
-  $("err").textContent="সাইন আউট হয়েছে। অর্ডার করতে আবার Google দিয়ে সাইন ইন করুন।";
+  setCheckoutMessage("msgSignedOut");
 };
 if(sb){
   sb.auth.getSession().then(async({data})=>{
@@ -818,9 +1400,10 @@ function resumeAfterSignIn(){
   fillIfEmpty("nt",saved.note);
   restorePayment(saved.pay);
   openSheet();
-  $("err").textContent=customerUser?AUTH_OK_TEXT:AUTH_FAIL_TEXT;
+  setCheckoutMessage(customerUser?"authOk":"authFail");
 }
 function applyAll(){
+  rebuildCategoryEnMap();
   for(const id of Object.keys(cart)){
     const product=P.find(p=>p.id==id);
     if(!product){
@@ -846,12 +1429,21 @@ function applyAll(){
 }
 function aList(){
   renderCategoryChips();
+  renderEnCategoryChips();
+  const missingEn=P.filter(x=>!(typeof x.ne==="string"&&x.ne.trim())).length;
+  const pendingBox=$("aenPending");
+  if(pendingBox){
+    pendingBox.hidden=missingEn<=0;
+    pendingBox.textContent=missingEn>0?"ইংরেজি নাম বাকি: "+bnDigits(missingEn)+" টি":"";
+  }
   $("alist").innerHTML=P.length?P.map(x=>{
     const step=normalizeStep(x.s);
-    const stepNote=step!==1?" · "+STR.step+": "+esc(formatQty(step,x.u)):"";
-    const firstNote=x.fq>0?" · প্রথমবার: "+esc(formatQty(x.fq,x.u)):"";
-    const imNote=x.im&&x.im.length>1?" · ছবি: "+bn(x.im.length):"";
-    return `<div class="arow">${x.img?`<img src="${esc(x.img)}" alt="">`:`<span class="th" style="background:${esc(x.k)}">${esc(x.n[0])}</span>`}<div class="t"><strong>${esc(x.n)}</strong>${x.o?'<span class="badge off">স্টক শেষ</span>':'<span class="badge ok">স্টকে আছে</span>'}<br><small>${bn(x.p)} টাকা / ${esc(x.u)}, ${esc(x.c)}${stepNote}${firstNote}${imNote}</small></div><button class="ib" data-e="${x.id}">সম্পাদনা</button><button class="ib" data-x="${x.id}">মুছুন</button></div>`;
+    const stepNote=step!==1?" · "+STR.step+": "+esc(formatQtyBn(step,x.u)):"";
+    const firstNote=x.fq>0?" · প্রথমবার: "+esc(formatQtyBn(x.fq,x.u)):"";
+    const imNote=x.im&&x.im.length>1?" · ছবি: "+bnDigits(x.im.length):"";
+    const hasEn=typeof x.ne==="string"&&x.ne.trim();
+    const enBadge=hasEn?'<span class="badge ok">EN ✓</span>':"";
+    return `<div class="arow">${x.img?`<img src="${esc(x.img)}" alt="">`:`<span class="th" style="background:${esc(x.k)}">${esc(x.n[0])}</span>`}<div class="t"><strong>${esc(x.n)}</strong>${x.o?'<span class="badge off">স্টক শেষ</span>':'<span class="badge ok">স্টকে আছে</span>'}${enBadge}<br><small>${bnDigits(x.p)} টাকা / ${esc(x.u)}, ${esc(x.c)}${stepNote}${firstNote}${imNote}</small></div><button class="ib" data-e="${x.id}">সম্পাদনা</button><button class="ib" data-x="${x.id}">মুছুন</button></div>`;
   }).join(""):'<p class="empty">তালিকা খালি।</p>';
 }
 
@@ -891,13 +1483,13 @@ function updateStepPreview(){
     stepBox.textContent="সঠিক সংখ্যা দিন (গ্রাম/মিলির ক্ষেত্রে ৫০ বা তার বেশি, ১০ এর গুণিতক, যেমন ৫০, ১০০, ২৫০; অন্যথায় ০.০৫ থেকে ৯৯৯)";
     stepBox.classList.add("bad");
   }else{
-    stepBox.textContent="ক্রেতা প্রতিবার বাড়াবে/কমাবে: "+formatQty(step,unit);
+    stepBox.textContent="ক্রেতা প্রতিবার বাড়াবে/কমাবে: "+formatQtyBn(step,unit);
     stepBox.classList.remove("bad");
   }
   const firstBox=$("afirstPreview");
   const firstText=$("afirst").value.trim();
   if(!firstText){
-    firstBox.textContent="খালি থাকলে প্রথমবার "+formatQty(firstQtyFor({s:step,fq:0}),unit)+" যোগ হবে";
+    firstBox.textContent="খালি থাকলে প্রথমবার "+formatQtyBn(firstQtyFor({s:step,fq:0}),unit)+" যোগ হবে";
     firstBox.classList.remove("bad");
     return;
   }
@@ -907,7 +1499,7 @@ function updateStepPreview(){
     firstBox.classList.add("bad");
     return;
   }
-  firstBox.textContent="প্রথমবার যোগ হবে: "+formatQty(first,unit);
+  firstBox.textContent="প্রথমবার যোগ হবে: "+formatQtyBn(first,unit);
   firstBox.classList.remove("bad");
 }
 $("astep").addEventListener("input",updateStepPreview);
@@ -942,7 +1534,7 @@ function getStepPresets(unit){
   const values=measure?[50,100,250,500,1000,2000,5000]:[1,2,6,12];
   return values.map(v=>({
     v,
-    label:measure?formatQty(v/1000,unit):bn(v)+" "+unit
+    label:measure?formatQtyBn(v/1000,unit):bnDigits(v)+" "+unit
   }));
 }
 /* ইনপুটে লেখা মানের সঙ্গে চিপের মান মিললে চিপটি হাইলাইট হয় */
@@ -968,6 +1560,7 @@ $("acChips").addEventListener("click",event=>{
   if(!chip)return;
   $("ac").value=chip.dataset.v||"";
   renderCategoryChips();
+  prefillEnCategory();
 });
 $("astepChips").addEventListener("click",event=>{
   const chip=event.target.closest(".chip");
@@ -979,7 +1572,46 @@ $("afirstChips").addEventListener("click",event=>{
   if(!chip)return;
   applyChipValue("afirst",chip.dataset.v||"");
 });
-$("ac").addEventListener("input",renderCategoryChips);
+/* ── ADMIN ENGLISH FIELDS ─────────────────────────────────────
+   #anen / #acen / #acenChips / #adnen / #adten / #aenPending | index.html
+   অ্যাডমিনের ঐচ্ছিক ইংরেজি তথ্য; খালি থাকলে ক্রেতা বাংলা লেখাই দেখবে। */
+function englishCategoryNames(){
+  const names=new Set();
+  P.forEach(x=>{
+    const ce=typeof x.ce==="string"?x.ce.trim():"";
+    if(ce)names.add(ce);
+  });
+  Object.keys(categoryEnMap).forEach(cat=>{
+    const value=categoryEnMap[cat];
+    if(value)names.add(value);
+  });
+  return [...names].sort((a,b)=>a.localeCompare(b,"en"));
+}
+function renderEnCategoryChips(){
+  const box=$("acenChips");
+  if(!box)return;
+  const current=$("acen").value.trim();
+  box.innerHTML=englishCategoryNames().map(value=>`<button type="button" class="chip${value===current?" selected":""}" data-v="${esc(value)}">${esc(value)}</button>`).join("");
+}
+/* Fill #acen from the category map only when it is empty; never overwrite typed text. */
+function prefillEnCategory(){
+  const input=$("acen");
+  if(!input)return;
+  const mapped=categoryEnMap[$("ac").value.trim()];
+  if(!input.value.trim()&&mapped)input.value=mapped;
+  renderEnCategoryChips();
+}
+$("acenChips").addEventListener("click",event=>{
+  const chip=event.target.closest(".chip");
+  if(!chip)return;
+  $("acen").value=chip.dataset.v||"";
+  renderEnCategoryChips();
+});
+$("acen").addEventListener("input",renderEnCategoryChips);
+$("ac").addEventListener("input",()=>{
+  renderCategoryChips();
+  prefillEnCategory();
+});
 $("astep").addEventListener("input",renderStepChips);
 $("afirst").addEventListener("input",renderStepChips);
 
@@ -998,7 +1630,7 @@ function renderAdminImages(){
   if(!box)return;
   box.innerHTML=adminImages.map((item,i)=>{
     const src=item.url||item.preview||"";
-    const alt="পণ্যের ছবি "+bn(i+1);
+    const alt="পণ্যের ছবি "+bnDigits(i+1);
     return `<div class="img-thumb">${i===0?'<span class="img-cover-tag">কভার</span>':""}<img src="${esc(src)}" alt="${esc(alt)}"><button type="button" class="img-remove" data-rm="${i}" aria-label="ছবি সরান">×</button><button type="button" class="img-cover-btn" data-cover="${i}"${i===0?" hidden":""}>কভার করুন</button></div>`;
   }).join("");
 }
@@ -1024,7 +1656,7 @@ function resetForm(){
   editing=null;
   adminImages.forEach(revokeAdminImage);
   adminImages=[];
-  ["an","ac","ap","ad2","adt"].forEach(i=>$(i).value="");
+  ["an","ac","ap","ad2","adt","anen","acen","adnen","adten"].forEach(i=>$(i).value="");
   $("ai").value="";
   $("au").value="পিস";
   adminUnitClass=unitClass($("au").value);
@@ -1033,6 +1665,7 @@ function resetForm(){
   updateUnitHints();
   updateStepPreview();
   renderCategoryChips();
+  renderEnCategoryChips();
   $("as").checked=true;
   renderAdminImages();
   $("aft").textContent="নতুন পণ্য যোগ করুন";
@@ -1061,6 +1694,11 @@ $("alist").onclick=e=>{const b=e.target.closest("button");if(!b)return;
     renderStepChips();
     $("ad2").value=x.d||"";
     $("adt").value=x.dt||"";
+    $("anen").value=x.ne||"";
+    $("acen").value=x.ce||"";
+    $("adnen").value=x.de||"";
+    $("adten").value=x.dte||"";
+    renderEnCategoryChips();
     $("as").checked=!x.o;
     renderAdminImages();
     $("aft").textContent="সম্পাদনা: "+x.n;
@@ -1114,7 +1752,7 @@ $("asave").onclick=async()=>{
     }
     firstQty=value;
   }
-  if(isMeasureUnit(unit)&&step>=100&&!window.confirm("ক্রেতা প্রতিবার "+formatQty(step,unit)+" করে কিনতে পারবেন। ঠিক আছে?"))return;
+  if(isMeasureUnit(unit)&&step>=100&&!window.confirm("ক্রেতা প্রতিবার "+formatQtyBn(step,unit)+" করে কিনতে পারবেন। ঠিক আছে?"))return;
   const saveBtn=$("asave");
   saveBtn.disabled=true;
   const totalUploads=adminImages.filter(item=>item.file).length;
@@ -1127,7 +1765,7 @@ $("asave").onclick=async()=>{
         continue;
       }
       uploadIndex++;
-      $("aerr").textContent="ছবি আপলোড হচ্ছে ("+bn(uploadIndex)+"/"+bn(totalUploads)+")…";
+      $("aerr").textContent="ছবি আপলোড হচ্ছে ("+bnDigits(uploadIndex)+"/"+bnDigits(totalUploads)+")…";
       const blob=await shrink(item.file);
       const path=`${Date.now()}-${Math.random().toString(36).slice(2)}.jpg`;
       const {error}=await sb.storage.from("product-images").upload(path,blob,{contentType:"image/jpeg",upsert:true});
@@ -1142,7 +1780,11 @@ $("asave").onclick=async()=>{
   }
   const old=P.find(x=>x.id===editing);
   const details=$("adt").value.trim();
-  const it={name:n,category:c,unit,price:p,step,first_qty:firstQty,description:$("ad2").value.trim(),details:details||null,color:old?old.k:KS[P.length%KS.length],image_url:urls[0]||null,images:urls,out_of_stock:!$("as").checked};
+  const nameEn=$("anen").value.trim();
+  const categoryEn=$("acen").value.trim();
+  const descriptionEn=$("adnen").value.trim();
+  const detailsEn=$("adten").value.trim();
+  const it={name:n,category:c,unit,price:p,step,first_qty:firstQty,description:$("ad2").value.trim(),details:details||null,name_en:nameEn||null,description_en:descriptionEn||null,details_en:detailsEn||null,category_en:categoryEn||null,color:old?old.k:KS[P.length%KS.length],image_url:urls[0]||null,images:urls,out_of_stock:!$("as").checked};
   $("aerr").textContent="সংরক্ষণ হচ্ছে...";
   const result=old?await sb.from("products").update(it).eq("id",old.id):await sb.from("products").insert(it);
   if(result.error){
@@ -1151,7 +1793,7 @@ $("asave").onclick=async()=>{
     return;
   }
   saveBtn.disabled=false;
-  resetForm();await refreshProducts();aList();$("aerr").textContent="পণ্য অনলাইনে সংরক্ষিত হয়েছে—ক্রেতারা দেখতে পাবেন।";
+  resetForm();await refreshProducts();rebuildCategoryEnMap();grid();aList();$("aerr").textContent="পণ্য অনলাইনে সংরক্ষিত হয়েছে—ক্রেতারা দেখতে পাবেন।";
 };
 $("apub").textContent="অনলাইন পণ্য তালিকা রিফ্রেশ করুন";
 $("apub").onclick=async()=>{await refreshProducts();aList();$("aerr").textContent="সার্ভারের পণ্য তালিকা আপডেট হয়েছে।";};
@@ -1188,16 +1830,16 @@ function ordersSelectFocused(){
 function renderOrderFilters(){
   const box=$("ofilters");
   if(!box)return;
-  const chips=[`<button type="button" class="chip${orderFilter==="all"?" selected":""}" data-f="all">সব (${bn(orders.length)})</button>`];
+  const chips=[`<button type="button" class="chip${orderFilter==="all"?" selected":""}" data-f="all">সব (${bnDigits(orders.length)})</button>`];
   ORDER_STATUSES.forEach(status=>{
     const count=orders.filter(o=>orderStatusOf(o)===status).length;
-    chips.push(`<button type="button" class="chip${orderFilter===status?" selected":""}" data-f="${status}">${esc(STATUS_BN[status])} (${bn(count)})</button>`);
+    chips.push(`<button type="button" class="chip${orderFilter===status?" selected":""}" data-f="${status}">${esc(STATUS_BN[status])} (${bnDigits(count)})</button>`);
   });
   box.innerHTML=chips.join("");
 }
 function updateOrdersTabLabel(){
   const pending=pendingOrderCount();
-  $("tabOrders").textContent="অর্ডারসমূহ"+(pending?" ("+bn(pending)+")":"");
+  $("tabOrders").textContent="অর্ডারসমূহ"+(pending?" ("+bnDigits(pending)+")":"");
 }
 async function loadOrders(options){
   const silent=!!(options&&options.silent);
@@ -1227,16 +1869,16 @@ function oList(){
     const its=orderItems(o);
     const tel=normalizePhone(o.phone||"");
     const status=orderStatusOf(o);
-    const rows=its.map(i=>`<div><span>${esc(i.name)} × ${esc(formatQty(i.qty,i.unit))}</span><span>${bn(Math.round(Number(i.price)*Number(i.qty)))} টাকা</span></div>`).join("");
+    const rows=its.map(i=>`<div><span>${esc(i.name)} × ${esc(formatQtyBn(i.qty,i.unit))}</span><span>${bnDigits(Math.round(Number(i.price)*Number(i.qty)))} টাকা</span></div>`).join("");
     return `<article class="ocard">
       <div class="ohead"><span class="code">${esc(o.order_code||"—")}</span><span class="meta">${esc(orderWhen(o))}</span></div>
       <div class="meta"><strong>${esc(o.customer_name||"")}</strong> • <a href="tel:${esc(tel)}" style="color:inherit">${esc(o.phone||"")}</a>${o.customer_email?"<br>"+esc(o.customer_email):""}<br>${esc(o.address||"")}</div>
       ${rows?`<div class="oitems">${rows}</div>`:""}
       <div class="oitems">
-        <div><span>পণ্যের মোট</span><span>${bn(Number(o.subtotal)||0)} টাকা</span></div>
-        <div><span>ডেলিভারি চার্জ</span><span>${Number(o.delivery_fee)?"৳ "+bn(Number(o.delivery_fee)):"বিনামূল্যে"}</span></div>
-        ${Number(o.cashback)?`<div><span>ক্যাশব্যাক</span><span>${bn(Number(o.cashback))} টাকা</span></div>`:""}
-        <div style="font-weight:700"><span>সর্বমোট</span><span>${bn(Number(o.total)||0)} টাকা</span></div>
+        <div><span>পণ্যের মোট</span><span>${bnDigits(Number(o.subtotal)||0)} টাকা</span></div>
+        <div><span>ডেলিভারি চার্জ</span><span>${Number(o.delivery_fee)?"৳ "+bnDigits(Number(o.delivery_fee)):"বিনামূল্যে"}</span></div>
+        ${Number(o.cashback)?`<div><span>ক্যাশব্যাক</span><span>${bnDigits(Number(o.cashback))} টাকা</span></div>`:""}
+        <div style="font-weight:700"><span>সর্বমোট</span><span>${bnDigits(Number(o.total)||0)} টাকা</span></div>
       </div>
       <div class="meta" style="margin-top:8px">পেমেন্ট: ${esc(o.payment_method||"")}${o.trx_id?" • TrxID: "+esc(o.trx_id):""}${o.delivery_note?"<br>নির্দেশনা: "+esc(o.delivery_note):""}</div>
       <div class="ostatus"><label>স্ট্যাটাস</label>
@@ -1286,7 +1928,7 @@ function exportOrdersCsv(){
   const head=["Order Code","Created At","Customer","Phone","Email","Address","Items","Subtotal","Delivery Fee","Cashback","Total","Payment","TrxID","Note","Status"];
   const rows=[head.map(csvCell).join(",")];
   orders.forEach(o=>{
-    const its=orderItems(o).map(i=>`${i.name} x ${formatQty(i.qty,i.unit)} = ${Math.round(Number(i.price)*Number(i.qty))}`).join(" | ");
+    const its=orderItems(o).map(i=>`${i.name} x ${formatQtyBn(i.qty,i.unit)} = ${Math.round(Number(i.price)*Number(i.qty))}`).join(" | ");
     let when="";
     try{when=o.created_at?new Date(o.created_at).toLocaleString("en-GB",{timeZone:"Asia/Dhaka"}):""}catch(e){when=o.created_at||""}
     rows.push([o.order_code,when,o.customer_name,o.phone,o.customer_email,o.address,its,o.subtotal,o.delivery_fee,o.cashback,o.total,o.payment_method,o.trx_id,o.delivery_note,o.status].map(csvCell).join(","));
@@ -1297,7 +1939,7 @@ function exportOrdersCsv(){
   a.download="monohari-orders-"+new Date().toISOString().slice(0,10)+".csv";
   document.body.appendChild(a);a.click();a.remove();
   setTimeout(()=>URL.revokeObjectURL(a.href),3000);
-  oMsg(bn(orders.length)+"টি অর্ডার CSV ফাইলে এক্সপোর্ট হয়েছে।",true);
+  oMsg(bnDigits(orders.length)+"টি অর্ডার CSV ফাইলে এক্সপোর্ট হয়েছে।",true);
 }
 /* ── রিভিউ ব্যবস্থাপনা (এডমিন → রিভিউ) ── */
 let adminReviews=[];
@@ -1341,12 +1983,12 @@ function renderReviewFilters(){
     ["rejected","বাতিল",counts.rejected],
     ["all","সব",adminReviews.length]
   ];
-  box.innerHTML=items.map(item=>`<button type="button" class="chip${adminReviewFilter===item[0]?" selected":""}" data-f="${item[0]}">${esc(item[1])} (${bn(item[2])})</button>`).join("");
+  box.innerHTML=items.map(item=>`<button type="button" class="chip${adminReviewFilter===item[0]?" selected":""}" data-f="${item[0]}">${esc(item[1])} (${bnDigits(item[2])})</button>`).join("");
 }
 function updateReviewsTabLabel(){
   const tab=$("tabReviews");
   if(!tab)return;
-  tab.textContent="রিভিউ"+(adminReviewPendingCount?" ("+bn(adminReviewPendingCount)+")":"");
+  tab.textContent="রিভিউ"+(adminReviewPendingCount?" ("+bnDigits(adminReviewPendingCount)+")":"");
 }
 function adminReviewCardHTML(review){
   const id=review&&review.id!=null?review.id:"";
@@ -1569,9 +2211,12 @@ function renderHeroChips(){
   const top=[...counts.entries()]
     .sort((a,b)=>b[1]-a[1])
     .slice(0,6);
-  container.innerHTML=top.map(([name])=>`<button class="hero-chip" type="button" data-q="${esc(name)}">${esc(name)}</button>`).join("");
+  container.innerHTML=top.map(([key])=>{
+    const sample=P.find(x=>x.c===key);
+    const label=sample?pCat(sample):key;
+    return `<button class="hero-chip" type="button" data-q="${esc(label)}">${esc(label)}</button>`;
+  }).join("");
 }
-
 function updateResultsBar(){
   const bar=$("resultsBar");
   const text=$("resultsText");
@@ -1583,10 +2228,9 @@ function updateResultsBar(){
     return;
   }
   const count=visibleProducts().length;
-  text.textContent="“"+term+"” এর ফলাফল · "+bn(count)+"টি পণ্য";
+  text.textContent=t("resultsText",{term,count:bn(count)});
   bar.hidden=false;
 }
-
 function bindHeroSearch(){
   const form=$("heroSearchForm");
   const input=$("heroSearch");
@@ -1631,13 +2275,9 @@ function bindHeroSearch(){
 /* ── LIVE STATUS BAR ──────────────────────────────────────────
    #statusBar / #statusText / .status-dot | index.html
    সময় সবসময় বাংলাদেশ (Asia/Dhaka); ডিভাইসের টাইমজোন ব্যবহার হয় না। */
-const STATUS_OPEN_MESSAGES=[
-  "এখন খোলা আছে · রাত ১০টা পর্যন্ত",
-  "১,৫০০ টাকা বা তার বেশি কেনাকাটায় ডেলিভারি ফ্রি",
-  "বিকাশ/নগদে পেমেন্ট করলে ২% ক্যাশব্যাক"
-];
-const STATUS_LATE_MESSAGE="দোকান খোলা আছে · রাত ৯টার পর অর্ডার আগামীকাল সকাল ৮–৯টায় পৌঁছাবে";
-const STATUS_CLOSED_MESSAGE="এখন বন্ধ · সকাল ৮টায় খুলবে। অর্ডার দিয়ে রাখতে পারেন।";
+const STATUS_OPEN_MESSAGES=["statusOpen0","statusOpen1","statusOpen2"];
+const STATUS_LATE_MESSAGE="statusLate";
+const STATUS_CLOSED_MESSAGE="statusClosed";
 let statusRefreshTimer=null;
 let statusRotateTimer=null;
 let statusFadeTimer=null;
@@ -1663,7 +2303,7 @@ function rotateStatusMessage(){
   statusMessageIndex=(statusMessageIndex+1)%STATUS_OPEN_MESSAGES.length;
   text.classList.add("fade");
   statusFadeTimer=setTimeout(()=>{
-    text.textContent=STATUS_OPEN_MESSAGES[statusMessageIndex];
+    text.textContent=t(STATUS_OPEN_MESSAGES[statusMessageIndex]);
     text.classList.remove("fade");
   },220);
 }
@@ -1682,17 +2322,17 @@ function renderStatusBar(){
     bar.dataset.state="open";
     dot.classList.add("is-open");
     statusMessageIndex=0;
-    text.textContent=STATUS_OPEN_MESSAGES[0];
+    text.textContent=t(STATUS_OPEN_MESSAGES[0]);
     if(!reducedMotion){
       statusRotateTimer=setInterval(rotateStatusMessage,4000);
     }
   }else if(hour===21){
     bar.dataset.state="late";
     dot.classList.add("is-warn");
-    text.textContent=STATUS_LATE_MESSAGE;
+    text.textContent=t(STATUS_LATE_MESSAGE);
   }else{
     bar.dataset.state="closed";
-    text.textContent=STATUS_CLOSED_MESSAGE;
+    text.textContent=t(STATUS_CLOSED_MESSAGE);
   }
   statusRefreshTimer=setInterval(renderStatusBar,60000);
 }
@@ -1704,7 +2344,7 @@ let pendingProductId=null;
 let viewingProductId=null;
 let productNavFromSite=false;
 let homeScrollY=0;
-let homeTitle=document.title;
+let homeTitle=homeDocumentTitle();
 
 const RELATED_MAX=10;
 const RELATED_AUTOPLAY_MS=2500;
@@ -1734,68 +2374,77 @@ function relatedProducts(product){
 
 /* ডেলিভারি সারিটি আগে থেকে থাকা fee constants থেকেই তৈরি হয় */
 function deliveryInfoText(){
-  const discountMin=bn(DISCOUNT_AT);
-  const discountMax=bn(FREE_DELIVERY_AT-1);
-  const freeMin=bn(FREE_DELIVERY_AT);
-  return `${discountMin} টাকার কমে ${bn(BASE_DELIVERY)} টাকা; ${discountMin}–${discountMax} টাকায় ${bn(DISCOUNT_DELIVERY)} টাকা; ${freeMin} টাকা বা বেশি হলে ফ্রি ডেলিভারি।`;
+  return t("deliveryInfo",{
+    discountMin:bn(DISCOUNT_AT),
+    discountMax:bn(FREE_DELIVERY_AT-1),
+    base:money(BASE_DELIVERY),
+    discounted:money(DISCOUNT_DELIVERY),
+    freeMin:bn(FREE_DELIVERY_AT)
+  });
 }
 
 function productGalleryHTML(product){
+  const name=pName(product);
   const imgs=Array.isArray(product.im)?product.im.filter(Boolean):[];
   const count=imgs.length;
   if(!count){
-    return `<div class="pv-gallery"><div class="pv-stage"><div class="pv-slides" id="pvSlides"><div class="pv-slide pv-placeholder swatch" style="background:${esc(product.k)}">${esc((product.n||"")[0]||"")}</div></div></div></div>`;
+    return `<div class="pv-gallery"><div class="pv-stage"><div class="pv-slides" id="pvSlides"><div class="pv-slide pv-placeholder swatch" style="background:${esc(product.k)}">${esc((name||"")[0]||"")}</div></div></div></div>`;
   }
-  const slides=imgs.map((url,i)=>`<div class="pv-slide" data-slide="${i}"><img src="${esc(url)}" alt="${esc(product.n)}${count>1?" — ছবি "+bn(i+1):""}"${i===0?"":' loading="lazy"'}></div>`).join("");
-  const arrows=count>1?`<button type="button" class="pv-arrow pv-prev" data-slide-nav="-1" aria-label="আগের ছবি">‹</button><button type="button" class="pv-arrow pv-next" data-slide-nav="1" aria-label="পরের ছবি">›</button>`:"";
-  const thumbs=count>1?`<div class="pv-thumbs">${imgs.map((url,i)=>`<button type="button" class="pv-thumb${i===0?" active":""}" data-goto="${i}" aria-label="ছবি ${bn(i+1)} দেখুন"><img src="${esc(url)}" alt="" loading="lazy"></button>`).join("")}</div>`:"";
-  const dots=count>1?`<div class="pv-dots">${imgs.map((url,i)=>`<button type="button" class="pv-dot${i===0?" active":""}" data-goto="${i}" aria-label="ছবি ${bn(i+1)} দেখুন"><span></span></button>`).join("")}</div>`:"";
+  const slides=imgs.map((url,i)=>{
+    const alt=count>1?t("galleryAlt",{name,n:bn(i+1)}):name;
+    return `<div class="pv-slide" data-slide="${i}"><img src="${esc(url)}" alt="${esc(alt)}"${i===0?"":' loading="lazy"'}></div>`;
+  }).join("");
+  const arrows=count>1?`<button type="button" class="pv-arrow pv-prev" data-slide-nav="-1" aria-label="${esc(t("galleryPrev"))}">‹</button><button type="button" class="pv-arrow pv-next" data-slide-nav="1" aria-label="${esc(t("galleryNext"))}">›</button>`:"";
+  const thumbs=count>1?`<div class="pv-thumbs">${imgs.map((url,i)=>`<button type="button" class="pv-thumb${i===0?" active":""}" data-goto="${i}" aria-label="${esc(t("galleryViewAria",{n:bn(i+1)}))}"><img src="${esc(url)}" alt="" loading="lazy"></button>`).join("")}</div>`:"";
+  const dots=count>1?`<div class="pv-dots">${imgs.map((url,i)=>`<button type="button" class="pv-dot${i===0?" active":""}" data-goto="${i}" aria-label="${esc(t("galleryViewAria",{n:bn(i+1)}))}"><span></span></button>`).join("")}</div>`:"";
   return `<div class="pv-gallery"><div class="pv-stage"><div class="pv-slides" id="pvSlides">${slides}</div>${arrows}</div>${thumbs}${dots}</div>`;
 }
 
 function productInfoHTML(product){
+  const name=pName(product);
   const out=!!product.o;
-  const stock=out?`<span class="pv-stock off">${STR.outOfStock}</span>`:`<span class="pv-stock ok">স্টকে আছে</span>`;
+  const stock=out?`<span class="pv-stock off">${esc(t("outOfStock"))}</span>`:`<span class="pv-stock ok">${esc(t("inStock"))}</span>`;
   const phoneLink=document.querySelector('a[href^="tel:"]');
   const waLink=document.querySelector('a[href*="wa.me/"]');
   const phone=phoneLink?(phoneLink.getAttribute("href")||"").replace(/^tel:/,""):"";
   const waMatch=waLink?/wa\.me\/(\d+)/.exec(waLink.getAttribute("href")||""):null;
   const wa=waMatch?waMatch[1]:"";
-  const waText=encodeURIComponent("আসসালামু আলাইকুম, আমি "+product.n+" পণ্যটি সম্পর্কে জানতে চাই।");
+  const waText=encodeURIComponent(t("waAskText",{name}));
   return `<div class="pv-info">
-    <span class="pv-chip">${esc(product.c)}</span>
-    <h1 class="pv-title" tabindex="-1">${esc(product.n)}</h1>
+    <span class="pv-chip">${esc(pCat(product))}</span>
+    <h1 class="pv-title" tabindex="-1">${esc(name)}</h1>
     <a class="pv-rating-link" id="pvRatingLink" href="#pvReviews" data-review-scroll="1" hidden></a>
-    <div class="pv-price">${bn(product.p)} টাকা<small> / ${esc(product.u)}</small></div>
+    <div class="pv-price">${money(product.p)}<small> / ${esc(unitLabel(product.u))}</small></div>
     <div>${stock}</div>
     <div class="pv-buy" data-id="${esc(product.id)}">
       <div class="incart" data-incart>${cardInCartHTML(product)}</div>
       <div class="ctl" data-ctl>${cardControlHTML(product)}</div>
     </div>
     <div class="pv-actions">
-      <button type="button" class="pv-buynow" data-buy-now="${esc(product.id)}"${out?" disabled":""}>এখনই কিনুন</button>
+      <button type="button" class="pv-buynow" data-buy-now="${esc(product.id)}"${out?" disabled":""}>${esc(t("buyNow"))}</button>
       <div class="pv-contact">
-        <a class="pv-outline" href="tel:${esc(phone)}">📞 ফোনে অর্ডার</a>
-        <a class="pv-outline" href="https://wa.me/${esc(wa)}?text=${esc(waText)}" target="_blank" rel="noopener">💬 হোয়াটসঅ্যাপে জিজ্ঞাসা করুন</a>
+        <a class="pv-outline" href="tel:${esc(phone)}">${esc(t("callOrder"))}</a>
+        <a class="pv-outline" href="https://wa.me/${esc(wa)}?text=${esc(waText)}" target="_blank" rel="noopener">${esc(t("waAsk"))}</a>
       </div>
     </div>
   </div>`;
 }
 
 function productDetailsHTML(product){
-  const lead=product.d?`<p class="pv-lead">${esc(product.d)}</p>`:"";
-  const lines=String(product.dt||"").replace(/\r\n?/g,"\n").split("\n").map(line=>line.trim()).filter(Boolean);
+  const description=pDesc(product);
+  const lead=description?`<p class="pv-lead">${esc(description)}</p>`:"";
+  const lines=String(pDetails(product)||"").replace(/\r\n?/g,"\n").split("\n").map(line=>line.trim()).filter(Boolean);
   const body=lines.length?`<div class="pv-desc">${lines.map(line=>`<p>${esc(line)}</p>`).join("")}</div>`:"";
   const minQty=formatQty(normalizeStep(product.s),product.u);
   return `<section class="pv-card pv-details">
-    <h2>পণ্যের বিবরণ</h2>
+    <h2>${esc(t("detailsHeading"))}</h2>
     ${lead}${body}
     <table class="pv-table"><tbody>
-      <tr><th>ধরন</th><td>${esc(product.c)}</td></tr>
-      <tr><th>একক</th><td>${esc(product.u)}</td></tr>
-      <tr><th>সর্বনিম্ন পরিমাণ</th><td>${esc(minQty)}</td></tr>
-      <tr><th>ডেলিভারি</th><td>${esc(deliveryInfoText())}</td></tr>
-      <tr><th>পেমেন্ট</th><td>ক্যাশ অন ডেলিভারি, বিকাশ, নগদ</td></tr>
+      <tr><th>${esc(t("infoCategory"))}</th><td>${esc(pCat(product))}</td></tr>
+      <tr><th>${esc(t("infoUnit"))}</th><td>${esc(unitLabel(product.u))}</td></tr>
+      <tr><th>${esc(t("infoMinQty"))}</th><td>${esc(minQty)}</td></tr>
+      <tr><th>${esc(t("infoDelivery"))}</th><td>${esc(deliveryInfoText())}</td></tr>
+      <tr><th>${esc(t("infoPayment"))}</th><td>${esc(t("infoPaymentValue"))}</td></tr>
     </tbody></table>
   </section>`;
 }
@@ -1803,11 +2452,11 @@ function productDetailsHTML(product){
 function relatedSectionHTML(){
   if(!relatedForView.length)return "";
   return `<section class="pv-card pv-related">
-    <h2>সম্পর্কিত পণ্য</h2>
+    <h2>${esc(t("relatedTitle"))}</h2>
     <div class="rel-wrap">
-      <button type="button" class="rel-nav prev" aria-label="আগের পণ্য">‹</button>
+      <button type="button" class="rel-nav prev" aria-label="${esc(t("relatedPrev"))}">‹</button>
       <div class="rel-row">${relatedForView.map(productCardHTML).join("")}</div>
-      <button type="button" class="rel-nav next" aria-label="পরের পণ্য">›</button>
+      <button type="button" class="rel-nav next" aria-label="${esc(t("relatedNext"))}">›</button>
     </div>
   </section>`;
 }
@@ -2081,6 +2730,18 @@ function galleryGoTo(index){
   });
 }
 
+/* Put the gallery back on the same slide after a language re-render. */
+function restoreGalleryPosition(index){
+  const slides=$("pvSlides");
+  if(!slides||!index)return;
+  const list=slides.querySelectorAll(".pv-slide");
+  if(!list.length)return;
+  const clamped=Math.max(0,Math.min(list.length-1,index));
+  const target=list[clamped];
+  slides.scrollLeft=(target.getBoundingClientRect().left-slides.getBoundingClientRect().left)+slides.scrollLeft;
+  updateGalleryActive();
+}
+
 function bindGalleryScroll(){
   const slides=$("pvSlides");
   if(!slides)return;
@@ -2103,6 +2764,7 @@ function openProduct(id){
     homeTitle=document.title;
   }
   viewingProductId=product.id;
+  reviewMessage=null;
   relatedForView=relatedProducts(product);
   stopRelatedCarousel();
   const view=$("productView");
@@ -2126,7 +2788,7 @@ function openProduct(id){
       title.focus();
     }
   }
-  document.title=product.n+" | মনোহারি বাজার";
+  document.title=productDocumentTitle(product);
   loadReviews(product.id);
 }
 
@@ -2140,10 +2802,11 @@ function closeProduct(){
     view.innerHTML="";
   }
   viewingProductId=null;
+  reviewMessage=null;
   relatedForView=[];
   const back=$("backBtn");
   if(back)back.hidden=true;
-  document.title=homeTitle||"মনোহারি বাজার | নিত্যপ্রয়োজনীয় সবকিছু";
+  document.title=homeTitle||homeDocumentTitle();
   if(wasViewing)window.scrollTo(0,homeScrollY);
   productNavFromSite=false;
 }
@@ -2248,6 +2911,7 @@ function onProductViewClick(event){
 const REVIEW_DRAFT_KEY="mb_review_draft_v1";
 const REVIEW_DRAFT_MAX_AGE=30*60*1000;
 const REVIEWS_PAGE=10;
+const REVIEW_MAX=1000;
 const reviewsCache=new Map();
 let reviewsLoadToken=0;
 let reviewSaving=false;
@@ -2255,44 +2919,51 @@ let reviewResumeDone=false;
 let sessionChecked=false;
 let reviewRestore=null;
 let reviewFlash=null;
+let reviewMessage=null;
 
 function reviewsSectionHTML(product){
-  return `<section class="pv-card" id="pvReviews" data-product="${esc(product.id)}"><h2>রিভিউ ও রেটিং</h2><div id="pvReviewBody">রিভিউ লোড হচ্ছে…</div></section>`;
+  return `<section class="pv-card" id="pvReviews" data-product="${esc(product.id)}"><h2>${esc(t("reviewsTitle"))}</h2><div id="pvReviewBody">${esc(t("reviewsLoading"))}</div></section>`;
 }
 
-function reviewStarsHTML(value){
+/* forLang defaults to Bengali so the admin reviews tab stays Bengali in both languages. */
+function reviewStarsHTML(value,forLang){
+  const language=forLang==="en"?"en":"bn";
+  const digits=n=>language==="en"?String(n):bnDigits(n);
   const filled=Math.max(0,Math.min(5,Math.round(Number(value)||0)));
   let stars="";
   for(let n=1;n<=5;n++){
     stars+=`<span class="rv-star${n<=filled?" on":""}" aria-hidden="true">${n<=filled?"★":"☆"}</span>`;
   }
-  return `<span class="rv-stars" role="img" aria-label="${bn(5)} এর মধ্যে ${bn(filled)}">${stars}</span>`;
+  const label=tForLang(language,"starAria",{max:digits(5),n:digits(filled)});
+  return `<span class="rv-stars" role="img" aria-label="${esc(label)}">${stars}</span>`;
 }
 
-function reviewFirstName(value){
+function reviewFirstName(value,forLang){
+  const language=forLang==="en"?"en":"bn";
   const text=String(value==null?"":value).trim();
-  if(!text)return "গ্রাহক";
+  if(!text)return tForLang(language,"customerFallback");
   return text.split(/\s+/)[0];
 }
 
-function reviewDate(value){
+function reviewDate(value,forLang){
   if(!value)return "";
+  const language=forLang==="en"?"en":"bn";
   try{
     const date=new Date(value);
     if(Number.isNaN(date.getTime()))return "";
-    return date.toLocaleDateString("bn-BD",{day:"numeric",month:"long",year:"numeric",timeZone:"Asia/Dhaka"});
+    return date.toLocaleDateString(dateLocaleFor(language),{day:"numeric",month:"long",year:"numeric",timeZone:"Asia/Dhaka"});
   }catch(e){
     return "";
   }
 }
 
 function reviewItemHTML(review){
-  const name=reviewFirstName(review&&review.author_name);
-  const verified=review&&review.verified?'<span class="rv-verified">যাচাইকৃত ক্রেতা</span>':"";
-  const when=reviewDate(review&&review.created_at);
+  const name=reviewFirstName(review&&review.author_name,lang);
+  const verified=review&&review.verified?`<span class="rv-verified">${esc(t("reviewVerified"))}</span>`:"";
+  const when=reviewDate(review&&review.created_at,lang);
   const comment=String((review&&review.comment)||"").trim();
   const body=comment?`<p class="rv-comment">${esc(comment).replace(/\r\n?/g,"\n").replace(/\n/g,"<br>")}</p>`:"";
-  return `<article class="rv-item"><div class="rv-item-head"><strong>${esc(name)}</strong>${verified}${when?`<span class="rv-date">${esc(when)}</span>`:""}</div><div class="rv-item-stars">${reviewStarsHTML(review&&review.rating)}</div>${body}</article>`;
+  return `<article class="rv-item"><div class="rv-item-head"><strong>${esc(name)}</strong>${verified}${when?`<span class="rv-date">${esc(when)}</span>`:""}</div><div class="rv-item-stars">${reviewStarsHTML(review&&review.rating,lang)}</div>${body}</article>`;
 }
 
 function reviewStatNumber(row,keys){
@@ -2353,38 +3024,48 @@ function reviewBarsHTML(stats){
   return `<div class="rv-bars">${rows}</div>`;
 }
 
+/* "(N reviews)" uses the singular form in English when N is 1. */
+function reviewCountText(total){
+  const count=Number(total)||0;
+  if(lang==="en")return t(count===1?"reviewCountOne":"reviewCount",{count:bn(count)});
+  return t("reviewCount",{count:bn(count)});
+}
+
 function reviewSummaryHTML(stats){
-  return `<div class="rv-summary"><div class="rv-summary-left"><div class="rv-avg">${bn(stats.avg.toFixed(1))}</div>${reviewStarsHTML(stats.avg)}<div class="rv-count">(${bn(stats.total)} টি রিভিউ)</div></div>${reviewBarsHTML(stats)}</div>`;
+  return `<div class="rv-summary"><div class="rv-summary-left"><div class="rv-avg">${bn(stats.avg.toFixed(1))}</div>${reviewStarsHTML(stats.avg,lang)}<div class="rv-count">${esc(reviewCountText(stats.total))}</div></div>${reviewBarsHTML(stats)}</div>`;
 }
 
-function reviewStatusHTML(status){
-  const labels={pending:["অনুমোদনের অপেক্ষায়","pending"],approved:["প্রকাশিত","approved"],rejected:["প্রকাশ করা হয়নি","rejected"]};
-  const item=labels[status]||labels.pending;
-  return `<div class="rv-status"><span class="rv-pill ${item[1]}">${esc(item[0])}</span></div>`;
+/* forLang defaults to Bengali so the admin reviews tab stays Bengali in both languages. */
+function reviewStatusHTML(status,forLang){
+  const language=forLang==="en"?"en":"bn";
+  const keys={pending:"reviewStatusPending",approved:"reviewStatusApproved",rejected:"reviewStatusRejected"};
+  const cls=status==="approved"||status==="rejected"?status:"pending";
+  const key=keys[cls];
+  return `<div class="rv-status"><span class="rv-pill ${cls}">${esc(tForLang(language,key))}</span></div>`;
 }
 
-function reviewFormHTML(productId,own,flash){
+function reviewFormHTML(productId,own,message){
   const rating=own?Math.max(0,Math.min(5,Math.round(Number(own.rating)||0))):0;
   const comment=own&&own.comment!=null?String(own.comment):"";
-  const heading=own?"আপনার রিভিউ":"আপনার রিভিউ লিখুন";
-  const status=own?reviewStatusHTML(own.status):"";
-  const submitLabel=own?"আপডেট করুন":"রিভিউ জমা দিন";
-  const hint=own?'<p class="rv-hint">আপডেট করলে রিভিউ আবার যাচাইয়ের জন্য যাবে।</p>':"";
-  const deleteButton=own?`<button type="button" class="rv-delete" data-review-delete="${esc(own.id)}">রিভিউ মুছুন</button>`:"";
-  const guestNote=customerUser?"":'<p class="rv-guest-note">রিভিউ জমা দিতে Google সাইন ইন লাগবে।</p>';
-  const kind=flash&&["ok","bad","info"].includes(flash.kind)?flash.kind:"";
-  const message=flash?`<div class="rv-msg ${kind}" id="rvMsg" role="status" aria-live="polite">${esc(flash.text)}</div>`:'<div class="rv-msg" id="rvMsg" role="status" aria-live="polite"></div>';
-  const stars=[1,2,3,4,5].map(n=>`<button type="button" class="rv-star-btn${n<=rating?" on":""}" role="radio" aria-checked="${n===rating}" aria-label="${bn(5)} এর মধ্যে ${bn(n)}" data-review-star="${n}">${n<=rating?"★":"☆"}</button>`).join("");
+  const heading=own?t("yourReview"):t("writeReview");
+  const status=own?reviewStatusHTML(own.status,lang):"";
+  const submitLabel=own?t("updateReview"):t("submitReview");
+  const hint=own?`<p class="rv-hint">${esc(t("updateReviewHint"))}</p>`:"";
+  const deleteButton=own?`<button type="button" class="rv-delete" data-review-delete="${esc(own.id)}">${esc(t("deleteReview"))}</button>`:"";
+  const guestNote=customerUser?"":`<p class="rv-guest-note">${esc(t("reviewGuestNote"))}</p>`;
+  const kind=message&&validReviewKind(message.kind)?message.kind:"";
+  const messageHTML=message&&message.key?`<div class="rv-msg${kind?" "+kind:""}" id="rvMsg" role="status" aria-live="polite" data-key="${esc(message.key)}" data-kind="${kind}">${esc(t(message.key))}</div>`:'<div class="rv-msg" id="rvMsg" role="status" aria-live="polite"></div>';
+  const stars=[1,2,3,4,5].map(n=>`<button type="button" class="rv-star-btn${n<=rating?" on":""}" role="radio" aria-checked="${n===rating}" aria-label="${esc(t("starAria",{max:bn(5),n:bn(n)}))}" data-review-star="${n}">${n<=rating?"★":"☆"}</button>`).join("");
   return `<div class="rv-form-wrap" id="rvFormWrap">
-    <h3>${heading}</h3>
+    <h3>${esc(heading)}</h3>
     ${status}
     <form id="rvForm" data-product="${esc(productId)}" novalidate>
-      <div class="rv-picker" id="rvPicker" role="radiogroup" aria-label="স্টার রেটিং" data-rating="${rating}">${stars}</div>
-      <label class="rv-label" for="rvComment">আপনার মতামত (ঐচ্ছিক)</label>
-      <textarea id="rvComment" maxlength="1000" rows="4" placeholder="পণ্যটি সম্পর্কে আপনার মতামত লিখুন (ঐচ্ছিক)">${esc(comment)}</textarea>
-      <div class="rv-counter"><span id="rvCount">${bn(comment.length)}</span>/১০০০</div>
-      ${message}
-      <button type="submit" class="rv-submit" id="rvSubmit">${submitLabel}</button>
+      <div class="rv-picker" id="rvPicker" role="radiogroup" aria-label="${esc(t("ratingPickerAria"))}" data-rating="${rating}">${stars}</div>
+      <label class="rv-label" for="rvComment">${esc(t("reviewCommentLabel"))}</label>
+      <textarea id="rvComment" maxlength="${REVIEW_MAX}" rows="4" placeholder="${esc(t("reviewCommentPlaceholder"))}">${esc(comment)}</textarea>
+      <div class="rv-counter"><span id="rvCount">${bn(comment.length)}</span>/${bn(REVIEW_MAX)}</div>
+      ${messageHTML}
+      <button type="submit" class="rv-submit" id="rvSubmit">${esc(submitLabel)}</button>
       ${hint}
       ${deleteButton}
     </form>
@@ -2394,7 +3075,7 @@ function reviewFormHTML(productId,own,flash){
 
 function reviewListHTML(entry){
   const items=entry.reviews.length?entry.reviews.map(reviewItemHTML).join(""):"";
-  const more=entry.reviews.length<entry.total?`<button type="button" class="rv-more" data-review-more="1">আরও দেখুন</button>`:"";
+  const more=entry.reviews.length<entry.total?`<button type="button" class="rv-more" data-review-more="1">${esc(t("reviewMore"))}</button>`:"";
   return {items,more};
 }
 
@@ -2425,14 +3106,14 @@ function updateRatingLink(entry){
     return;
   }
   link.hidden=false;
-  link.innerHTML=`${reviewStarsHTML(entry.stats.avg)}<span class="rv-rating-count">(${bn(entry.stats.total)} টি রিভিউ)</span>`;
+  link.innerHTML=`${reviewStarsHTML(entry.stats.avg,lang)}<span class="rv-rating-count">${esc(reviewCountText(entry.stats.total))}</span>`;
 }
 
 function showReviewsError(productId){
   if(viewingProductId!==Number(productId))return;
   const body=$("pvReviewBody");
   if(!body)return;
-  body.innerHTML='<div class="rv-error"><p>রিভিউ লোড করা যায়নি।</p><button type="button" class="rv-retry" data-review-retry="1">আবার চেষ্টা করুন</button></div>';
+  body.innerHTML=`<div class="rv-error"><p>${esc(t("reviewsLoadError"))}</p><button type="button" class="rv-retry" data-review-retry="1">${esc(t("retry"))}</button></div>`;
   const link=$("pvRatingLink");
   if(link)link.hidden=true;
 }
@@ -2442,11 +3123,14 @@ function renderReviews(productId,entry){
   const body=$("pvReviewBody");
   if(!body)return;
   updateRatingLink(entry);
-  const summary=entry.stats.total>0?reviewSummaryHTML(entry.stats):'<p class="rv-empty">এখনো কোনো রিভিউ নেই। প্রথম রিভিউটি আপনিই দিন!</p>';
+  const summary=entry.stats.total>0?reviewSummaryHTML(entry.stats):`<p class="rv-empty">${esc(t("reviewEmpty"))}</p>`;
   const list=reviewListHTML(entry);
   const flash=takeReviewFlash(productId);
-  body.innerHTML=`<div id="rvSummary">${summary}</div><div id="rvList">${list.items}</div><div id="rvMoreWrap">${list.more}</div><div id="rvFormSlot">${reviewFormHTML(productId,entry.own,flash)}</div>`;
+  if(flash)reviewMessage={productId:Number(productId),key:flash.key,kind:validReviewKind(flash.kind)};
+  const message=reviewMessage&&reviewMessage.productId===Number(productId)?reviewMessage:null;
+  body.innerHTML=`<div id="rvSummary">${summary}</div><div id="rvList">${list.items}</div><div id="rvMoreWrap">${list.more}</div><div id="rvFormSlot">${reviewFormHTML(productId,entry.own,message)}</div>`;
   updateReviewCounter();
+  renderReviewMessage();
 }
 
 async function loadReviews(productId,options){
@@ -2460,7 +3144,7 @@ async function loadReviews(productId,options){
     return;
   }
   const body=$("pvReviewBody");
-  if(body)body.innerHTML='<div class="rv-loading">রিভিউ লোড হচ্ছে…</div>';
+  if(body)body.innerHTML=`<div class="rv-loading">${esc(t("reviewsLoading"))}</div>`;
   if(!sb){
     console.error("reviews load failed: Supabase is not configured");
     showReviewsError(id);
@@ -2521,7 +3205,7 @@ async function loadMoreReviews(productId){
   const more=$("rvMoreWrap")?$("rvMoreWrap").querySelector("[data-review-more]"):null;
   if(more){
     more.disabled=true;
-    more.textContent="লোড হচ্ছে…";
+    more.textContent=t("reviewLoadingMore");
   }
   const from=entry.reviews.length;
   const to=from+REVIEWS_PAGE-1;
@@ -2542,9 +3226,9 @@ async function loadMoreReviews(productId){
     console.error("reviews load failed:",error);
     if(more){
       more.disabled=false;
-      more.textContent="আরও দেখুন";
+      more.textContent=t("reviewMore");
     }
-    showReviewMessage("রিভিউ লোড করা যায়নি।","bad");
+    showReviewMessage("reviewsLoadError","bad");
   }finally{
     entry.loadingMore=false;
   }
@@ -2576,12 +3260,39 @@ function updateReviewCounter(){
   counter.textContent=bn(comment.value.length);
 }
 
-function showReviewMessage(text,kind){
+function validReviewKind(kind){
+  return kind==="ok"||kind==="bad"||kind==="info"?kind:"";
+}
+
+function showReviewMessage(key,kind){
+  reviewMessage={productId:viewingProductId,key,kind:validReviewKind(kind)};
+  renderReviewMessage();
+}
+
+function renderReviewMessage(){
   const box=$("rvMsg");
   if(!box)return;
-  const valid=kind==="ok"||kind==="bad"||kind==="info"?kind:"";
-  box.className="rv-msg"+(valid?" "+valid:"");
-  box.textContent=text;
+  if(!reviewMessage||reviewMessage.productId!==viewingProductId){
+    box.className="rv-msg";
+    box.textContent="";
+    delete box.dataset.key;
+    delete box.dataset.kind;
+    return;
+  }
+  box.className="rv-msg"+(reviewMessage.kind?" "+reviewMessage.kind:"");
+  box.dataset.key=reviewMessage.key;
+  box.dataset.kind=reviewMessage.kind;
+  box.textContent=t(reviewMessage.key);
+}
+
+function restoreReviewFormState(state){
+  if(!state||state.productId!==viewingProductId)return;
+  const form=$("rvForm");
+  if(!form)return;
+  setReviewPicker(state.rating);
+  const comment=$("rvComment");
+  if(comment)comment.value=state.comment;
+  updateReviewCounter();
 }
 
 async function onReviewSubmit(event){
@@ -2592,13 +3303,13 @@ async function onReviewSubmit(event){
   if(!Number.isInteger(productId))return;
   const rating=reviewPickerValue();
   if(!(rating>=1&&rating<=5)){
-    showReviewMessage("আগে স্টার রেটিং বেছে নিন।","bad");
+    showReviewMessage("errReviewRating","bad");
     return;
   }
   const comment=$("rvComment")?$("rvComment").value.trim():"";
   if(!customerUser){
     writeStore(REVIEW_DRAFT_KEY,{ts:Date.now(),productId,rating,comment});
-    showReviewMessage("রিভিউ জমা দিতে Google দিয়ে সাইন ইন করুন।","info");
+    showReviewMessage("errReviewSignIn","info");
     startGoogleSignIn(false);
     return;
   }
@@ -2608,11 +3319,11 @@ async function onReviewSubmit(event){
 async function saveReview(productId,rating,comment){
   if(reviewSaving)return false;
   if(!sb){
-    showReviewMessage("রিভিউ সংরক্ষণ করা যায়নি। আবার চেষ্টা করুন।","bad");
+    showReviewMessage("errReviewSave","bad");
     return false;
   }
   if(!customerUser){
-    showReviewMessage("রিভিউ জমা দিতে Google দিয়ে সাইন ইন করুন।","info");
+    showReviewMessage("errReviewSignIn","info");
     return false;
   }
   reviewSaving=true;
@@ -2620,7 +3331,7 @@ async function saveReview(productId,rating,comment){
   const label=button?button.textContent:"";
   if(button){
     button.disabled=true;
-    button.textContent="পাঠানো হচ্ছে…";
+    button.textContent=t("reviewSubmitSaving");
   }
   let error=null;
   try{
@@ -2636,26 +3347,26 @@ async function saveReview(productId,rating,comment){
       button.textContent=label;
     }
     console.error("review save failed:",error);
-    if(viewingProductId===Number(productId))showReviewMessage("রিভিউ সংরক্ষণ করা যায়নি। আবার চেষ্টা করুন।","bad");
+    if(viewingProductId===Number(productId))showReviewMessage("errReviewSave","bad");
     return false;
   }
   clearStore(REVIEW_DRAFT_KEY);
   reviewsCache.delete(productId);
-  reviewFlash={productId,text:"ধন্যবাদ! আপনার রিভিউ যাচাইয়ের পর প্রকাশিত হবে।",kind:"ok"};
+  reviewFlash={productId,key:"reviewThanks",kind:"ok"};
   await loadReviews(productId,{force:true});
   reviewSaving=false;
-  if(viewingProductId===Number(productId))showReviewMessage("ধন্যবাদ! আপনার রিভিউ যাচাইয়ের পর প্রকাশিত হবে।","ok");
+  if(viewingProductId===Number(productId))showReviewMessage("reviewThanks","ok");
   return true;
 }
 
 function handleReviewDelete(button){
   if(!customerUser){
-    showReviewMessage("রিভিউ মুছতে Google দিয়ে সাইন ইন করুন।","info");
+    showReviewMessage("errReviewDeleteSignIn","info");
     return;
   }
   if(button.dataset.confirm!=="1"){
     button.dataset.confirm="1";
-    button.textContent="নিশ্চিত? মুছুন";
+    button.textContent=t("reviewDeleteConfirm");
     return;
   }
   deleteReview(button.dataset.reviewDelete,button);
@@ -2665,7 +3376,7 @@ async function deleteReview(id,button){
   if(!id||!sb)return;
   const productId=viewingProductId;
   button.disabled=true;
-  button.textContent="মুছছে…";
+  button.textContent=t("reviewDeleting");
   let error=null;
   try{
     const result=await sb.from("product_reviews").delete().eq("id",id);
@@ -2677,13 +3388,13 @@ async function deleteReview(id,button){
     console.error("review delete failed:",error);
     button.disabled=false;
     button.dataset.confirm="";
-    button.textContent="রিভিউ মুছুন";
-    if(viewingProductId===productId)showReviewMessage("রিভিউ মোছা যায়নি। আবার চেষ্টা করুন।","bad");
+    button.textContent=t("deleteReview");
+    if(viewingProductId===productId)showReviewMessage("errReviewDelete","bad");
     return;
   }
   if(!productId)return;
   reviewsCache.delete(productId);
-  reviewFlash={productId,text:"আপনার রিভিউ মুছে ফেলা হয়েছে।",kind:"ok"};
+  reviewFlash={productId,key:"reviewDeleted",kind:"ok"};
   await loadReviews(productId,{force:true});
 }
 
@@ -2738,7 +3449,7 @@ function waitForReviewForm(productId,tries){
     saveReview(productId,draft.rating,draft.comment);
     return;
   }
-  showReviewMessage("সাইন ইন সম্পন্ন হয়নি। আবার চেষ্টা করুন।","bad");
+  showReviewMessage("authFail","bad");
   clearStore(REVIEW_DRAFT_KEY);
 }
 

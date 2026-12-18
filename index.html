@@ -27,27 +27,27 @@
 </head>
 <body>
 <header><div class="wrap">
-  <a class="logo" href="#top"><span class="em">🛒</span>মনোহারি বাজার</a>
-  <nav><a class="ib wa-top" href="https://wa.me/8801969517099?text=আসসালামু আলাইকুম, আমি কিছু জানতে চাই।" target="_blank" rel="noopener" aria-label="হোয়াটসঅ্যাপে মেসেজ করুন"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm5.2 14.1c-.2.6-1.300 1.200-1.800 1.200-.5.100-1 .2-3.300-.7-2.800-1.100-4.600-4-4.700-4.200-.1-.2-1.100-1.500-1.100-2.800s.7-2 1-2.300c.2-.3.500-.3.700-.3h.5c.2 0 .4 0 .6.500l.8 1.900c.1.200.1.400 0 .5l-.4.600c-.1.200-.3.300-.1.600.2.300.8 1.300 1.700 2.100 1.200 1 2.100 1.300 2.400 1.500.3.100.5.100.6-.1l.9-1.100c.2-.3.400-.2.600-.1l1.800.9c.2.100.4.200.4.300.1.200.1.800-.1 1.400z"/></svg><span>হোয়াটসঅ্যাপ</span></a><button class="cartbtn" id="open">কার্ট (<span id="cnt">0</span>)</button><button class="ib" id="mbtn" aria-expanded="false" aria-controls="mm">☰ <span class="lbl">আরও</span></button></nav>
+  <a class="logo" href="#top"><span class="em">🛒</span><span data-i18n="brand">মনোহারি বাজার</span></a>
+  <nav><div class="langsw" role="group" aria-label="ভাষা / Language"><button type="button" data-lang="bn" aria-pressed="true">বাং</button><button type="button" data-lang="en" aria-pressed="false">EN</button></div><a class="ib wa-top" href="https://wa.me/8801969517099?text=আসসালামু আলাইকুম, আমি কিছু জানতে চাই।" target="_blank" rel="noopener" aria-label="হোয়াটসঅ্যাপে মেসেজ করুন" data-i18n-aria-label="waAria"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm5.2 14.1c-.2.6-1.300 1.200-1.800 1.200-.5.100-1 .2-3.300-.7-2.800-1.100-4.600-4-4.700-4.200-.1-.2-1.100-1.500-1.100-2.800s.7-2 1-2.300c.2-.3.500-.3.700-.3h.5c.2 0 .4 0 .6.500l.8 1.900c.1.200.1.400 0 .5l-.4.600c-.1.200-.3.300-.1.600.2.300.8 1.300 1.700 2.100 1.200 1 2.100 1.300 2.400 1.500.3.100.5.100.6-.1l.9-1.100c.2-.3.400-.2.600-.1l1.800.9c.2.100.4.200.4.300.1.200.1.800-.1 1.400z"/></svg><span data-i18n="whatsapp">হোয়াটসঅ্যাপ</span></a><button class="cartbtn" id="open"><span data-i18n="cart">কার্ট</span> (<span id="cnt">0</span>)</button><button class="ib" id="mbtn" aria-expanded="false" aria-controls="mm">☰ <span class="lbl" data-i18n="more">আরও</span></button></nav>
 </div>
 <div class="status-bar" id="statusBar" role="status" aria-live="polite"><span class="status-dot"></span><span id="statusText"></span></div>
-<div class="mm" id="mm" hidden><a href="#menu">সব পণ্য</a><a href="#contact">যোগাযোগ ও ডেলিভারি</a><button id="mos">অর্ডার শিট</button><button id="madm">এডমিন লগইন</button></div>
+<div class="mm" id="mm" hidden><a href="#menu" data-i18n="allProducts">সব পণ্য</a><a href="#contact" data-i18n="menuContact">যোগাযোগ ও ডেলিভারি</a><button id="mos" data-i18n="menuOrderSheet">অর্ডার শিট</button><button id="madm">এডমিন লগইন</button></div>
 </header>
 
 <main id="top">
 <div class="hero"><div class="wrap">
   <div class="hero-content">
-    <h1>আপনার প্রয়োজনের সবকিছু, এক জায়গায়</h1>
-    <p>চাল, ডাল, তেল, সাবান — খুঁজুন, কার্টে যোগ করুন, ঘরে বসে অর্ডার করুন।</p>
+    <h1 data-i18n="heroTitle">আপনার প্রয়োজনের সবকিছু, এক জায়গায়</h1>
+    <p data-i18n="heroSubtitle">চাল, ডাল, তেল, সাবান — খুঁজুন, কার্টে যোগ করুন, ঘরে বসে অর্ডার করুন।</p>
     <form class="hero-search" id="heroSearchForm" role="search">
-      <input id="heroSearch" type="search" placeholder="কী খুঁজছেন? যেমন: চাল, সাবান, খাতা" aria-label="পণ্য খুঁজুন" autocomplete="off">
-      <button type="submit">খুঁজুন</button>
+      <input id="heroSearch" data-i18n-placeholder="searchPlaceholder" data-i18n-aria-label="searchAria" type="search" placeholder="কী খুঁজছেন? যেমন: চাল, সাবান, খাতা" aria-label="পণ্য খুঁজুন" autocomplete="off">
+      <button type="submit" data-i18n="searchButton">খুঁজুন</button>
     </form>
-    <div class="hero-chips" id="heroChips" aria-label="জনপ্রিয় ধরন"></div>
+    <div class="hero-chips" id="heroChips" aria-label="জনপ্রিয় ধরন" data-i18n-aria-label="chipsAria"></div>
     <ul class="hero-trust">
-      <li>💵 ক্যাশ অন ডেলিভারি</li>
-      <li>🎁 বিকাশ/নগদে ২% ক্যাশব্যাক</li>
-      <li>📞 ০১৬০৪-১৪৯১৫০</li>
+      <li data-i18n="trustCod">💵 ক্যাশ অন ডেলিভারি</li>
+      <li data-i18n="trustCashback">🎁 বিকাশ/নগদে ২% ক্যাশব্যাক</li>
+      <li data-i18n="trustPhone">📞 ০১৬০৪-১৪৯১৫০</li>
     </ul>
   </div>
 </div></div>
@@ -56,65 +56,65 @@
 
 
 <section id="menu"><div class="wrap">
-  <h2>সব পণ্য</h2>
-  <div class="results-bar" id="resultsBar" hidden><span id="resultsText"></span><button type="button" id="resultsClear">সব পণ্য দেখুন</button></div>
+  <h2 data-i18n="allProducts">সব পণ্য</h2>
+  <div class="results-bar" id="resultsBar" hidden><span id="resultsText"></span><button type="button" id="resultsClear" data-i18n="resultsClear">সব পণ্য দেখুন</button></div>
   <div class="grid" id="grid"></div>
 </div></section>
 
 <section id="productView" class="pv" hidden aria-live="polite"></section>
 
 <section id="contact"><div class="wrap info">
-  <div><h3>খোলা থাকে</h3><p>প্রতিদিন সকাল ৮টা থেকে রাত ১০টা</p></div>
-  <div><h3>ডেলিভারি</h3><p>১,০০০ টাকার কম কেনাকাটায় ৫০ টাকা ডেলিভারি। ১,০০০ টাকা থেকে ১,৪৯৯ টাকা পর্যন্ত কেনাকাটায় ৩০ টাকা ডেলিভারি। ১,৫০০ টাকা বা বেশি কেনাকাটায় সম্পূর্ণ ফ্রি ডেলিভারি।</p></div>
-  <div><h3>যোগাযোগ</h3><p>ফোন: <a href="tel:01604149150" style="color:inherit">০১৬০৪-১৪৯১৫০</a><br>হোয়াটসঅ্যাপ অর্ডার: <a href="https://wa.me/8801969517099" style="color:inherit">০১৯৬৯-৫১৭০৯৯</a><br>ঠিকানা: গিদ্দা নারায়ণপুর, পুরাতন সমাজ কল্যাণ</p></div>
+  <div><h3 data-i18n="hoursTitle">খোলা থাকে</h3><p data-i18n="hoursText">প্রতিদিন সকাল ৮টা থেকে রাত ১০টা</p></div>
+  <div><h3 data-i18n="deliveryTitle">ডেলিভারি</h3><p data-i18n="deliveryText">১,০০০ টাকার কম কেনাকাটায় ৫০ টাকা ডেলিভারি। ১,০০০ টাকা থেকে ১,৪৯৯ টাকা পর্যন্ত কেনাকাটায় ৩০ টাকা ডেলিভারি। ১,৫০০ টাকা বা বেশি কেনাকাটায় সম্পূর্ণ ফ্রি ডেলিভারি।</p></div>
+  <div><h3 data-i18n="contactTitle">যোগাযোগ</h3><p><span data-i18n="phoneLabel">ফোন:</span> <a href="tel:01604149150" style="color:inherit"><span data-i18n="phoneValue">০১৬০৪-১৪৯১৫০</span></a><br><span data-i18n="waLabel">হোয়াটসঅ্যাপ অর্ডার:</span> <a href="https://wa.me/8801969517099" style="color:inherit"><span data-i18n="waValue">০১৯৬৯-৫১৭০৯৯</span></a><br><span data-i18n="addressLabel">ঠিকানা:</span> <span data-i18n="addressValue">গিদ্দা নারায়ণপুর, পুরাতন সমাজ কল্যাণ</span></p></div>
 </div></section>
 </main>
-<footer>© মনোহারি বাজার। পণ্যের দাম ও প্রাপ্যতা অর্ডারের আগে দোকানে নিশ্চিত করুন।</footer>
-<button class="floating-cart" id="floatingCart" type="button" aria-label="কার্ট খুলুন">🛒 <span>কার্ট</span> <b id="floatCnt">০</b></button>
-<button type="button" id="backBtn" class="backfab" hidden>‹ পেছনে</button>
+<footer data-i18n="footer">© মনোহারি বাজার। পণ্যের দাম ও প্রাপ্যতা অর্ডারের আগে দোকানে নিশ্চিত করুন।</footer>
+<button class="floating-cart" id="floatingCart" type="button" aria-label="কার্ট খুলুন" data-i18n-aria-label="cartOpenAria">🛒 <span data-i18n="cart">কার্ট</span> <b id="floatCnt">০</b></button>
+<button type="button" id="backBtn" class="backfab" hidden data-i18n="back" aria-label="পেছনে যান" data-i18n-aria-label="backAria">‹ পেছনে</button>
 <p class="sr-only" id="live" aria-live="polite"></p>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 
-<aside class="drawer" id="drawer" aria-label="কার্ট" aria-hidden="true">
-  <div class="dh"><h2>আপনার কার্ট</h2><button class="x" id="close" aria-label="কার্ট বন্ধ করুন">×</button></div>
+<aside class="drawer" id="drawer" aria-label="কার্ট" data-i18n-aria-label="cart" aria-hidden="true">
+  <div class="dh"><h2 data-i18n="cartTitle">আপনার কার্ট</h2><button class="x" id="close" aria-label="কার্ট বন্ধ করুন" data-i18n-aria-label="cartClose">×</button></div>
   <div class="lines" id="lines"></div>
   <div class="delivery-progress" id="deliveryProgressCart" aria-live="polite"></div>
   <div class="df">
-    <div class="total"><span>মোট</span><span id="total">০ টাকা</span></div>
-    <button class="order" id="sheetbtn">অর্ডার শিট খুলুন</button>
+    <div class="total"><span data-i18n="cartTotal">মোট</span><span id="total">০ টাকা</span></div>
+    <button class="order" id="sheetbtn" data-i18n="cartOpenSheet">অর্ডার শিট খুলুন</button>
   </div>
 </aside>
 <div class="ov" id="ov"></div>
 
-<div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-label="অর্ডার শিট" aria-hidden="true">
-  <div class="dh" style="padding:0 0 12px;border:0"><h2 id="shtitle">অর্ডার শিট</h2><button class="x" id="sx" aria-label="অর্ডার শিট বন্ধ করুন">×</button></div>
+<div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-label="অর্ডার শিট" data-i18n-aria-label="sheetTitle" aria-hidden="true">
+  <div class="dh" style="padding:0 0 12px;border:0"><h2 id="shtitle">অর্ডার শিট</h2><button class="x" id="sx" aria-label="অর্ডার শিট বন্ধ করুন" data-i18n-aria-label="sheetCloseAria">×</button></div>
   <div class="f" id="checkoutBody">
     <div class="sum" id="sum"></div><div class="delivery-progress" id="deliveryProgress" aria-live="polite"></div>
     <div class="auth-box" id="custAuth" aria-live="polite">
-      <p class="auth-note" id="custAuthNote">এখনই কিছু কিনতে হবে না—স্বাধীনভাবে সব পণ্য দেখুন ও কার্টে রাখুন। অর্ডার নিশ্চিত করার সময়েই কেবল Google দিয়ে সাইন ইন করতে হবে।</p>
-      <button type="button" class="auth-btn" id="googleSignIn">Google দিয়ে সাইন ইন</button>
+      <p class="auth-note" id="custAuthNote" data-i18n="authNote">এখনই কিছু কিনতে হবে না—স্বাধীনভাবে সব পণ্য দেখুন ও কার্টে রাখুন। অর্ডার নিশ্চিত করার সময়েই কেবল Google দিয়ে সাইন ইন করতে হবে।</p>
+      <button type="button" class="auth-btn" id="googleSignIn" data-i18n="authGoogle">Google দিয়ে সাইন ইন</button>
       <div class="auth-user" id="custAuthUser" hidden>
         <span class="auth-avatar" aria-hidden="true">👤</span>
         <span class="auth-who"><strong id="custName"></strong><small id="custEmail"></small></span>
-        <button type="button" class="auth-out" id="custSignOut">সাইন আউট</button>
+        <button type="button" class="auth-out" id="custSignOut" data-i18n="authSignOut">সাইন আউট</button>
       </div>
     </div>
-    <label>আপনার নাম<input id="nm" autocomplete="name"></label>
-    <label>মোবাইল নম্বর<input id="ph" inputmode="tel" autocomplete="tel" placeholder="০১৭XXXXXXXX"></label>
-    <label>ডেলিভারির সম্পূর্ণ ঠিকানা<textarea id="ad" rows="2" placeholder="এলাকা, ইউনিয়ন/ওয়ার্ড, গ্রাম বা বাসার ঠিকানা"></textarea></label>
-    <div><div style="font-weight:500;font-size:15px;margin-bottom:6px">পেমেন্ট</div><div class="pay"><label><input type="radio" name="pay" value="ক্যাশ অন ডেলিভারি" checked>ক্যাশ অন ডেলিভারি</label><label><input type="radio" name="pay" value="বিকাশ">বিকাশ</label><label><input type="radio" name="pay" value="নগদ">নগদ</label></div><p style="margin:7px 0 0;color:#16803c;font-size:14px;font-weight:600">বিকাশ/নগদে পেমেন্টে প্রতি ১,০০০ টাকায় ২০ টাকা ক্যাশব্যাক। অর্ডার নিশ্চিত করার আগে অগ্রিম পেমেন্ট করতে হবে। অর্ডার নিশ্চিতের পরে পেমেন্ট করলে ক্যাশব্যাক নেই।</p><div id="advancePaymentFields" hidden style="margin-top:10px"><label>বিকাশ/নগদের ট্রানজেকশন আইডি<input id="trxid" autocomplete="off" placeholder="TrxID লিখুন"></label><label class="chk" style="margin-top:8px"><input type="checkbox" id="paidBefore">আমি অর্ডার নিশ্চিত করার আগেই পেমেন্ট সম্পন্ন করেছি</label></div></div>
-    <label>বিশেষ নির্দেশনা (ঐচ্ছিক)<textarea id="nt" rows="2"></textarea></label>
+    <label><span data-i18n="fieldName">আপনার নাম</span><input id="nm" autocomplete="name"></label>
+    <label><span data-i18n="fieldPhone">মোবাইল নম্বর</span><input id="ph" inputmode="tel" autocomplete="tel" placeholder="০১৭XXXXXXXX" data-i18n-placeholder="fieldPhonePlaceholder"></label>
+    <label><span data-i18n="fieldAddress">ডেলিভারির সম্পূর্ণ ঠিকানা</span><textarea id="ad" rows="2" placeholder="এলাকা, ইউনিয়ন/ওয়ার্ড, গ্রাম বা বাসার ঠিকানা" data-i18n-placeholder="fieldAddressPlaceholder"></textarea></label>
+    <div><div style="font-weight:500;font-size:15px;margin-bottom:6px" data-i18n="paymentTitle">পেমেন্ট</div><div class="pay"><label><input type="radio" name="pay" value="ক্যাশ অন ডেলিভারি" checked><span data-i18n="payCod">ক্যাশ অন ডেলিভারি</span></label><label><input type="radio" name="pay" value="বিকাশ"><span data-i18n="payBkash">বিকাশ</span></label><label><input type="radio" name="pay" value="নগদ"><span data-i18n="payNagad">নগদ</span></label></div><p id="payNote" style="margin:7px 0 0;color:#16803c;font-size:14px;font-weight:600" data-i18n="payNote">বিকাশ/নগদে পেমেন্টে প্রতি ১,০০০ টাকায় ২০ টাকা ক্যাশব্যাক। অর্ডার নিশ্চিত করার আগে অগ্রিম পেমেন্ট করতে হবে। অর্ডার নিশ্চিতের পরে পেমেন্ট করলে ক্যাশব্যাক নেই।</p><div id="advancePaymentFields" hidden style="margin-top:10px"><label><span data-i18n="trxLabel">বিকাশ/নগদের ট্রানজেকশন আইডি</span><input id="trxid" autocomplete="off" placeholder="TrxID লিখুন" data-i18n-placeholder="trxPlaceholder"></label><label class="chk" style="margin-top:8px"><input type="checkbox" id="paidBefore"><span data-i18n="paidBefore">আমি অর্ডার নিশ্চিত করার আগেই পেমেন্ট সম্পন্ন করেছি</span></label></div></div>
+    <label><span data-i18n="noteLabel">বিশেষ নির্দেশনা (ঐচ্ছিক)</span><textarea id="nt" rows="2"></textarea></label>
     <div class="err" id="err" role="alert"></div>
-    <button class="order" id="order">অর্ডার নিশ্চিত করুন</button>
+    <button class="order" id="order" data-i18n="orderConfirm">অর্ডার নিশ্চিত করুন</button>
   </div>
   <div class="f done" id="orderDone" hidden>
     <div class="doneicon" aria-hidden="true">✓</div>
-    <h3>অর্ডার নিশ্চিত হয়েছে!</h3>
+    <h3 data-i18n="orderDoneHeading">অর্ডার নিশ্চিত হয়েছে!</h3>
     <p class="donekicker">Order Confirmed</p>
-    <p class="donep">ধন্যবাদ! আমরা আপনার অর্ডার পেয়েছি। আমাদের প্রতিনিধি শীঘ্রই ফোনে যোগাযোগ করে অর্ডারটি নিশ্চিত করবেন।</p>
+    <p class="donep" data-i18n="orderDoneText">ধন্যবাদ! আমরা আপনার অর্ডার পেয়েছি। আমাদের প্রতিনিধি শীঘ্রই ফোনে যোগাযোগ করে অর্ডারটি নিশ্চিত করবেন।</p>
     <div class="sum" id="doneSummary"></div>
-    <p class="donep" style="font-size:14px">এই অর্ডার নম্বরটি সংরক্ষণ করে রাখুন। যোগাযোগের সময় এটি বললে দ্রুত সহায়তা পাবেন।</p>
-    <button class="order" id="doneClose" type="button">কেনাকাটা চালিয়ে যান</button>
+    <p class="donep" style="font-size:14px" data-i18n="orderDoneKeep">এই অর্ডার নম্বরটি সংরক্ষণ করে রাখুন। যোগাযোগের সময় এটি বললে দ্রুত সহায়তা পাবেন।</p>
+    <button class="order" id="doneClose" type="button" data-i18n="orderDoneClose">কেনাকাটা চালিয়ে যান</button>
   </div>
 </div>
 
@@ -167,6 +167,15 @@
       <small class="hint">প্রথম ছবিটিই পণ্যের কভার। অন্য ছবিকে কভার করতে 'কভার করুন' চাপুন।</small>
     </section>
     <section class="acard">
+      <h4>ইংরেজি তথ্য (ঐচ্ছিক)</h4>
+      <label>English নাম<input id="anen" maxlength="150" autocomplete="off"></label>
+      <label>English ধরন (ক্যাটেগরি)<input id="acen" maxlength="60" autocomplete="off"></label>
+      <div class="chip-row" id="acenChips" role="group" aria-label="ইংরেজি ধরন"></div>
+      <label>English সংক্ষিপ্ত বিবরণ<textarea id="adnen" rows="2" maxlength="300"></textarea></label>
+      <label>English বিস্তারিত বিবরণ<textarea id="adten" rows="4" maxlength="3000"></textarea></label>
+      <small class="hint">খালি রাখলে ইংরেজিতে বাংলা লেখাই দেখা যাবে।</small>
+    </section>
+    <section class="acard">
       <label class="switch-row" for="as">
         <input type="checkbox" id="as" class="switch-input" role="switch" checked>
         <span class="switch-ui" aria-hidden="true"></span>
@@ -177,6 +186,7 @@
     <button class="order" id="asave">তালিকায় যোগ করুন</button>
     <button class="ib" id="acancel" hidden>বাতিল</button>
     <h3>বর্তমান তালিকা</h3>
+    <div class="hint" id="aenPending" hidden></div>
     <div id="alist"></div>
     <button class="order" id="apub">সংরক্ষণ ও প্রকাশ করুন</button>
   </div>
