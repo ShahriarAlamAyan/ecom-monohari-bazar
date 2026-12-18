@@ -126,7 +126,62 @@ const I18N={
     errGoogleUnavailable:"Google সাইন ইন এখন পাওয়া যাচ্ছে না। একটু পরে আবার চেষ্টা করুন।",
     errGoogleStart:"Google সাইন ইন শুরু করা যায়নি। আবার চেষ্টা করুন।",
     msgSignedOut:"সাইন আউট হয়েছে। অর্ডার করতে আবার Google দিয়ে সাইন ইন করুন।",
-    announceOrderDone:"অর্ডার নিশ্চিত হয়েছে। অর্ডার নম্বর {code}"
+    announceOrderDone:"অর্ডার নিশ্চিত হয়েছে। অর্ডার নম্বর {code}",
+    back:"‹ পেছনে",
+    backAria:"পেছনে যান",
+    inStock:"স্টকে আছে",
+    buyNow:"এখনই কিনুন",
+    callOrder:"📞 ফোনে অর্ডার",
+    waAsk:"💬 হোয়াটসঅ্যাপে জিজ্ঞাসা করুন",
+    waAskText:"আসসালামু আলাইকুম, আমি {name} পণ্যটি সম্পর্কে জানতে চাই।",
+    galleryPrev:"আগের ছবি",
+    galleryNext:"পরের ছবি",
+    galleryViewAria:"ছবি {n} দেখুন",
+    galleryAlt:"{name} — ছবি {n}",
+    detailsHeading:"পণ্যের বিবরণ",
+    infoCategory:"ধরন",
+    infoUnit:"একক",
+    infoMinQty:"সর্বনিম্ন পরিমাণ",
+    infoDelivery:"ডেলিভারি",
+    infoPayment:"পেমেন্ট",
+    infoPaymentValue:"ক্যাশ অন ডেলিভারি, বিকাশ, নগদ",
+    deliveryInfo:"{discountMin} টাকার কমে {base}; {discountMin}–{discountMax} টাকায় {discounted}; {freeMin} টাকা বা বেশি হলে ফ্রি ডেলিভারি।",
+    relatedTitle:"সম্পর্কিত পণ্য",
+    relatedPrev:"আগের পণ্য",
+    relatedNext:"পরের পণ্য",
+    reviewsTitle:"রিভিউ ও রেটিং",
+    reviewsLoading:"রিভিউ লোড হচ্ছে…",
+    reviewVerified:"যাচাইকৃত ক্রেতা",
+    starAria:"{max} এর মধ্যে {n}",
+    reviewCount:"({count} টি রিভিউ)",
+    reviewCountOne:"({count} টি রিভিউ)",
+    reviewStatusPending:"অনুমোদনের অপেক্ষায়",
+    reviewStatusApproved:"প্রকাশিত",
+    reviewStatusRejected:"প্রকাশ করা হয়নি",
+    yourReview:"আপনার রিভিউ",
+    writeReview:"আপনার রিভিউ লিখুন",
+    updateReview:"আপডেট করুন",
+    submitReview:"রিভিউ জমা দিন",
+    updateReviewHint:"আপডেট করলে রিভিউ আবার যাচাইয়ের জন্য যাবে।",
+    deleteReview:"রিভিউ মুছুন",
+    reviewGuestNote:"রিভিউ জমা দিতে Google সাইন ইন লাগবে।",
+    ratingPickerAria:"স্টার রেটিং",
+    reviewCommentLabel:"আপনার মতামত (ঐচ্ছিক)",
+    reviewCommentPlaceholder:"পণ্যটি সম্পর্কে আপনার মতামত লিখুন (ঐচ্ছিক)",
+    reviewMore:"আরও দেখুন",
+    reviewLoadingMore:"লোড হচ্ছে…",
+    reviewSubmitSaving:"পাঠানো হচ্ছে…",
+    reviewDeleteConfirm:"নিশ্চিত? মুছুন",
+    reviewDeleting:"মুছছে…",
+    reviewEmpty:"এখনো কোনো রিভিউ নেই। প্রথম রিভিউটি আপনিই দিন!",
+    reviewsLoadError:"রিভিউ লোড করা যায়নি।",
+    errReviewRating:"আগে স্টার রেটিং বেছে নিন।",
+    errReviewSignIn:"রিভিউ জমা দিতে Google দিয়ে সাইন ইন করুন।",
+    errReviewSave:"রিভিউ সংরক্ষণ করা যায়নি। আবার চেষ্টা করুন।",
+    errReviewDelete:"রিভিউ মোছা যায়নি। আবার চেষ্টা করুন।",
+    errReviewDeleteSignIn:"রিভিউ মুছতে Google দিয়ে সাইন ইন করুন।",
+    reviewThanks:"ধন্যবাদ! আপনার রিভিউ যাচাইয়ের পর প্রকাশিত হবে।",
+    reviewDeleted:"আপনার রিভিউ মুছে ফেলা হয়েছে।"
   },
   en:{
     brand:"Monohari Bazar",
@@ -239,14 +294,69 @@ const I18N={
     errGoogleUnavailable:"Google sign-in is not available right now. Please try again later.",
     errGoogleStart:"Could not start Google sign-in. Please try again.",
     msgSignedOut:"You are signed out. Sign in with Google again to place an order.",
-    announceOrderDone:"Order confirmed. Order number {code}"
+    announceOrderDone:"Order confirmed. Order number {code}",
+    back:"‹ Back",
+    backAria:"Go back",
+    inStock:"In stock",
+    buyNow:"Buy now",
+    callOrder:"📞 Order by phone",
+    waAsk:"💬 Ask on WhatsApp",
+    waAskText:"Assalamu Alaikum, I want to know about the product {name}.",
+    galleryPrev:"Previous image",
+    galleryNext:"Next image",
+    galleryViewAria:"View image {n}",
+    galleryAlt:"{name} — image {n}",
+    detailsHeading:"Product details",
+    infoCategory:"Category",
+    infoUnit:"Unit",
+    infoMinQty:"Minimum quantity",
+    infoDelivery:"Delivery",
+    infoPayment:"Payment",
+    infoPaymentValue:"Cash on Delivery, bKash, Nagad",
+    deliveryInfo:"Under ৳{discountMin}: {base}; ৳{discountMin}–৳{discountMax}: {discounted}; ৳{freeMin} or more: free delivery.",
+    relatedTitle:"Related products",
+    relatedPrev:"Previous products",
+    relatedNext:"Next products",
+    reviewsTitle:"Reviews & ratings",
+    reviewsLoading:"Loading reviews…",
+    reviewVerified:"Verified buyer",
+    starAria:"{n} out of {max}",
+    reviewCount:"({count} reviews)",
+    reviewCountOne:"({count} review)",
+    reviewStatusPending:"Pending approval",
+    reviewStatusApproved:"Published",
+    reviewStatusRejected:"Not published",
+    yourReview:"Your review",
+    writeReview:"Write your review",
+    updateReview:"Update review",
+    submitReview:"Submit review",
+    updateReviewHint:"If you update, your review will go for verification again.",
+    deleteReview:"Delete review",
+    reviewGuestNote:"You need to sign in with Google to submit a review.",
+    ratingPickerAria:"Star rating",
+    reviewCommentLabel:"Your opinion (optional)",
+    reviewCommentPlaceholder:"Write your opinion about the product (optional)",
+    reviewMore:"Load more",
+    reviewLoadingMore:"Loading…",
+    reviewSubmitSaving:"Submitting…",
+    reviewDeleteConfirm:"Confirm? Delete",
+    reviewDeleting:"Deleting…",
+    reviewEmpty:"No reviews yet. Be the first to review!",
+    reviewsLoadError:"Could not load reviews.",
+    errReviewRating:"Choose a star rating first.",
+    errReviewSignIn:"Sign in with Google to submit a review.",
+    errReviewSave:"Could not save the review. Please try again.",
+    errReviewDelete:"Could not delete the review. Please try again.",
+    errReviewDeleteSignIn:"Sign in with Google to delete your review.",
+    reviewThanks:"Thank you! Your review will be published after verification.",
+    reviewDeleted:"Your review has been deleted."
   }
 };
 /* Customer-facing display helpers. bn(n) keeps the old name but returns plain digits in English. */
 const bn=n=>lang==="en"?String(n):bnDigits(n);
 const UNIT_EN={পিস:"pc",কেজি:"kg",লিটার:"L",প্যাকেট:"pack",ডজন:"dozen",বোতল:"bottle",বস্তা:"sack",হালি:"hali (4 pcs)",কেস:"case"};
-function t(key,vars){
-  const table=I18N[lang]||I18N.bn;
+function tForLang(forLang,key,vars){
+  const table=I18N[forLang]||I18N.bn;
   let text=Object.prototype.hasOwnProperty.call(table,key)?table[key]:I18N.bn[key];
   if(text===undefined||text===null)text=key;
   text=String(text);
@@ -254,6 +364,9 @@ function t(key,vars){
     text=text.replace(/\{([a-zA-Z0-9_]+)\}/g,(match,name)=>Object.prototype.hasOwnProperty.call(vars,name)?String(vars[name]):match);
   }
   return text;
+}
+function t(key,vars){
+  return tForLang(lang,key,vars);
 }
 function unitLabelFor(unit,forLang){
   if(forLang==="en")return UNIT_EN[unit]||unit;
@@ -265,8 +378,11 @@ function unitLabel(unit){
 function money(n){
   return lang==="en"?"৳"+bn(n):bn(n)+" টাকা";
 }
+function dateLocaleFor(forLang){
+  return forLang==="en"?"en-GB":"bn-BD";
+}
 function dateLocale(){
-  return lang==="en"?"en-GB":"bn-BD";
+  return dateLocaleFor(lang);
 }
 function pName(product){
   if(!product)return "";
@@ -335,13 +451,29 @@ function rerenderOpenProduct(){
   const product=P.find(p=>p.id===viewingProductId);
   const view=$("productView");
   if(!product||!view||view.hidden)return;
+  const galleryIndex=currentSlideIndex();
+  const scrollX=window.scrollX;
+  const scrollY=window.scrollY;
+  const oldForm=$("rvForm");
+  const reviewState=oldForm?{
+    productId:viewingProductId,
+    rating:reviewPickerValue(),
+    comment:$("rvComment")?$("rvComment").value:""
+  }:null;
   stopRelatedCarousel();
   view.innerHTML=productViewHTML(product);
   bindGalleryScroll();
+  restoreGalleryPosition(galleryIndex);
   const relatedWrap=view.querySelector(".rel-wrap");
   if(relatedWrap)initRelatedCarousel(relatedWrap);
   document.title=productDocumentTitle(product);
-  if(typeof loadReviews==="function")loadReviews(product.id);
+  if(typeof loadReviews==="function"){
+    const restore=()=>restoreReviewFormState(reviewState);
+    const pending=loadReviews(product.id);
+    if(pending&&typeof pending.then==="function")pending.then(restore,restore);
+    restore();
+  }
+  window.scrollTo(scrollX,scrollY);
 }
 function setLang(next){
   if(next!=="bn"&&next!=="en")return;
@@ -2148,68 +2280,77 @@ function relatedProducts(product){
 
 /* ডেলিভারি সারিটি আগে থেকে থাকা fee constants থেকেই তৈরি হয় */
 function deliveryInfoText(){
-  const discountMin=bn(DISCOUNT_AT);
-  const discountMax=bn(FREE_DELIVERY_AT-1);
-  const freeMin=bn(FREE_DELIVERY_AT);
-  return `${discountMin} টাকার কমে ${bn(BASE_DELIVERY)} টাকা; ${discountMin}–${discountMax} টাকায় ${bn(DISCOUNT_DELIVERY)} টাকা; ${freeMin} টাকা বা বেশি হলে ফ্রি ডেলিভারি।`;
+  return t("deliveryInfo",{
+    discountMin:bn(DISCOUNT_AT),
+    discountMax:bn(FREE_DELIVERY_AT-1),
+    base:money(BASE_DELIVERY),
+    discounted:money(DISCOUNT_DELIVERY),
+    freeMin:bn(FREE_DELIVERY_AT)
+  });
 }
 
 function productGalleryHTML(product){
+  const name=pName(product);
   const imgs=Array.isArray(product.im)?product.im.filter(Boolean):[];
   const count=imgs.length;
   if(!count){
-    return `<div class="pv-gallery"><div class="pv-stage"><div class="pv-slides" id="pvSlides"><div class="pv-slide pv-placeholder swatch" style="background:${esc(product.k)}">${esc((product.n||"")[0]||"")}</div></div></div></div>`;
+    return `<div class="pv-gallery"><div class="pv-stage"><div class="pv-slides" id="pvSlides"><div class="pv-slide pv-placeholder swatch" style="background:${esc(product.k)}">${esc((name||"")[0]||"")}</div></div></div></div>`;
   }
-  const slides=imgs.map((url,i)=>`<div class="pv-slide" data-slide="${i}"><img src="${esc(url)}" alt="${esc(product.n)}${count>1?" — ছবি "+bn(i+1):""}"${i===0?"":' loading="lazy"'}></div>`).join("");
-  const arrows=count>1?`<button type="button" class="pv-arrow pv-prev" data-slide-nav="-1" aria-label="আগের ছবি">‹</button><button type="button" class="pv-arrow pv-next" data-slide-nav="1" aria-label="পরের ছবি">›</button>`:"";
-  const thumbs=count>1?`<div class="pv-thumbs">${imgs.map((url,i)=>`<button type="button" class="pv-thumb${i===0?" active":""}" data-goto="${i}" aria-label="ছবি ${bn(i+1)} দেখুন"><img src="${esc(url)}" alt="" loading="lazy"></button>`).join("")}</div>`:"";
-  const dots=count>1?`<div class="pv-dots">${imgs.map((url,i)=>`<button type="button" class="pv-dot${i===0?" active":""}" data-goto="${i}" aria-label="ছবি ${bn(i+1)} দেখুন"><span></span></button>`).join("")}</div>`:"";
+  const slides=imgs.map((url,i)=>{
+    const alt=count>1?t("galleryAlt",{name,n:bn(i+1)}):name;
+    return `<div class="pv-slide" data-slide="${i}"><img src="${esc(url)}" alt="${esc(alt)}"${i===0?"":' loading="lazy"'}></div>`;
+  }).join("");
+  const arrows=count>1?`<button type="button" class="pv-arrow pv-prev" data-slide-nav="-1" aria-label="${esc(t("galleryPrev"))}">‹</button><button type="button" class="pv-arrow pv-next" data-slide-nav="1" aria-label="${esc(t("galleryNext"))}">›</button>`:"";
+  const thumbs=count>1?`<div class="pv-thumbs">${imgs.map((url,i)=>`<button type="button" class="pv-thumb${i===0?" active":""}" data-goto="${i}" aria-label="${esc(t("galleryViewAria",{n:bn(i+1)}))}"><img src="${esc(url)}" alt="" loading="lazy"></button>`).join("")}</div>`:"";
+  const dots=count>1?`<div class="pv-dots">${imgs.map((url,i)=>`<button type="button" class="pv-dot${i===0?" active":""}" data-goto="${i}" aria-label="${esc(t("galleryViewAria",{n:bn(i+1)}))}"><span></span></button>`).join("")}</div>`:"";
   return `<div class="pv-gallery"><div class="pv-stage"><div class="pv-slides" id="pvSlides">${slides}</div>${arrows}</div>${thumbs}${dots}</div>`;
 }
 
 function productInfoHTML(product){
+  const name=pName(product);
   const out=!!product.o;
-  const stock=out?`<span class="pv-stock off">${t("outOfStock")}</span>`:`<span class="pv-stock ok">স্টকে আছে</span>`;
+  const stock=out?`<span class="pv-stock off">${esc(t("outOfStock"))}</span>`:`<span class="pv-stock ok">${esc(t("inStock"))}</span>`;
   const phoneLink=document.querySelector('a[href^="tel:"]');
   const waLink=document.querySelector('a[href*="wa.me/"]');
   const phone=phoneLink?(phoneLink.getAttribute("href")||"").replace(/^tel:/,""):"";
   const waMatch=waLink?/wa\.me\/(\d+)/.exec(waLink.getAttribute("href")||""):null;
   const wa=waMatch?waMatch[1]:"";
-  const waText=encodeURIComponent("আসসালামু আলাইকুম, আমি "+product.n+" পণ্যটি সম্পর্কে জানতে চাই।");
+  const waText=encodeURIComponent(t("waAskText",{name}));
   return `<div class="pv-info">
-    <span class="pv-chip">${esc(product.c)}</span>
-    <h1 class="pv-title" tabindex="-1">${esc(product.n)}</h1>
+    <span class="pv-chip">${esc(pCat(product))}</span>
+    <h1 class="pv-title" tabindex="-1">${esc(name)}</h1>
     <a class="pv-rating-link" id="pvRatingLink" href="#pvReviews" data-review-scroll="1" hidden></a>
-    <div class="pv-price">${bn(product.p)} টাকা<small> / ${esc(product.u)}</small></div>
+    <div class="pv-price">${money(product.p)}<small> / ${esc(unitLabel(product.u))}</small></div>
     <div>${stock}</div>
     <div class="pv-buy" data-id="${esc(product.id)}">
       <div class="incart" data-incart>${cardInCartHTML(product)}</div>
       <div class="ctl" data-ctl>${cardControlHTML(product)}</div>
     </div>
     <div class="pv-actions">
-      <button type="button" class="pv-buynow" data-buy-now="${esc(product.id)}"${out?" disabled":""}>এখনই কিনুন</button>
+      <button type="button" class="pv-buynow" data-buy-now="${esc(product.id)}"${out?" disabled":""}>${esc(t("buyNow"))}</button>
       <div class="pv-contact">
-        <a class="pv-outline" href="tel:${esc(phone)}">📞 ফোনে অর্ডার</a>
-        <a class="pv-outline" href="https://wa.me/${esc(wa)}?text=${esc(waText)}" target="_blank" rel="noopener">💬 হোয়াটসঅ্যাপে জিজ্ঞাসা করুন</a>
+        <a class="pv-outline" href="tel:${esc(phone)}">${esc(t("callOrder"))}</a>
+        <a class="pv-outline" href="https://wa.me/${esc(wa)}?text=${esc(waText)}" target="_blank" rel="noopener">${esc(t("waAsk"))}</a>
       </div>
     </div>
   </div>`;
 }
 
 function productDetailsHTML(product){
-  const lead=product.d?`<p class="pv-lead">${esc(product.d)}</p>`:"";
+  const description=pDesc(product);
+  const lead=description?`<p class="pv-lead">${esc(description)}</p>`:"";
   const lines=String(product.dt||"").replace(/\r\n?/g,"\n").split("\n").map(line=>line.trim()).filter(Boolean);
   const body=lines.length?`<div class="pv-desc">${lines.map(line=>`<p>${esc(line)}</p>`).join("")}</div>`:"";
   const minQty=formatQty(normalizeStep(product.s),product.u);
   return `<section class="pv-card pv-details">
-    <h2>পণ্যের বিবরণ</h2>
+    <h2>${esc(t("detailsHeading"))}</h2>
     ${lead}${body}
     <table class="pv-table"><tbody>
-      <tr><th>ধরন</th><td>${esc(product.c)}</td></tr>
-      <tr><th>একক</th><td>${esc(product.u)}</td></tr>
-      <tr><th>সর্বনিম্ন পরিমাণ</th><td>${esc(minQty)}</td></tr>
-      <tr><th>ডেলিভারি</th><td>${esc(deliveryInfoText())}</td></tr>
-      <tr><th>পেমেন্ট</th><td>ক্যাশ অন ডেলিভারি, বিকাশ, নগদ</td></tr>
+      <tr><th>${esc(t("infoCategory"))}</th><td>${esc(pCat(product))}</td></tr>
+      <tr><th>${esc(t("infoUnit"))}</th><td>${esc(unitLabel(product.u))}</td></tr>
+      <tr><th>${esc(t("infoMinQty"))}</th><td>${esc(minQty)}</td></tr>
+      <tr><th>${esc(t("infoDelivery"))}</th><td>${esc(deliveryInfoText())}</td></tr>
+      <tr><th>${esc(t("infoPayment"))}</th><td>${esc(t("infoPaymentValue"))}</td></tr>
     </tbody></table>
   </section>`;
 }
@@ -2217,11 +2358,11 @@ function productDetailsHTML(product){
 function relatedSectionHTML(){
   if(!relatedForView.length)return "";
   return `<section class="pv-card pv-related">
-    <h2>সম্পর্কিত পণ্য</h2>
+    <h2>${esc(t("relatedTitle"))}</h2>
     <div class="rel-wrap">
-      <button type="button" class="rel-nav prev" aria-label="আগের পণ্য">‹</button>
+      <button type="button" class="rel-nav prev" aria-label="${esc(t("relatedPrev"))}">‹</button>
       <div class="rel-row">${relatedForView.map(productCardHTML).join("")}</div>
-      <button type="button" class="rel-nav next" aria-label="পরের পণ্য">›</button>
+      <button type="button" class="rel-nav next" aria-label="${esc(t("relatedNext"))}">›</button>
     </div>
   </section>`;
 }
@@ -2495,6 +2636,18 @@ function galleryGoTo(index){
   });
 }
 
+/* Put the gallery back on the same slide after a language re-render. */
+function restoreGalleryPosition(index){
+  const slides=$("pvSlides");
+  if(!slides||!index)return;
+  const list=slides.querySelectorAll(".pv-slide");
+  if(!list.length)return;
+  const clamped=Math.max(0,Math.min(list.length-1,index));
+  const target=list[clamped];
+  slides.scrollLeft=(target.getBoundingClientRect().left-slides.getBoundingClientRect().left)+slides.scrollLeft;
+  updateGalleryActive();
+}
+
 function bindGalleryScroll(){
   const slides=$("pvSlides");
   if(!slides)return;
@@ -2517,6 +2670,7 @@ function openProduct(id){
     homeTitle=document.title;
   }
   viewingProductId=product.id;
+  reviewMessage=null;
   relatedForView=relatedProducts(product);
   stopRelatedCarousel();
   const view=$("productView");
@@ -2554,6 +2708,7 @@ function closeProduct(){
     view.innerHTML="";
   }
   viewingProductId=null;
+  reviewMessage=null;
   relatedForView=[];
   const back=$("backBtn");
   if(back)back.hidden=true;
@@ -2662,6 +2817,7 @@ function onProductViewClick(event){
 const REVIEW_DRAFT_KEY="mb_review_draft_v1";
 const REVIEW_DRAFT_MAX_AGE=30*60*1000;
 const REVIEWS_PAGE=10;
+const REVIEW_MAX=1000;
 const reviewsCache=new Map();
 let reviewsLoadToken=0;
 let reviewSaving=false;
@@ -2669,44 +2825,51 @@ let reviewResumeDone=false;
 let sessionChecked=false;
 let reviewRestore=null;
 let reviewFlash=null;
+let reviewMessage=null;
 
 function reviewsSectionHTML(product){
-  return `<section class="pv-card" id="pvReviews" data-product="${esc(product.id)}"><h2>রিভিউ ও রেটিং</h2><div id="pvReviewBody">রিভিউ লোড হচ্ছে…</div></section>`;
+  return `<section class="pv-card" id="pvReviews" data-product="${esc(product.id)}"><h2>${esc(t("reviewsTitle"))}</h2><div id="pvReviewBody">${esc(t("reviewsLoading"))}</div></section>`;
 }
 
-function reviewStarsHTML(value){
+/* forLang defaults to Bengali so the admin reviews tab stays Bengali in both languages. */
+function reviewStarsHTML(value,forLang){
+  const language=forLang==="en"?"en":"bn";
+  const digits=n=>language==="en"?String(n):bnDigits(n);
   const filled=Math.max(0,Math.min(5,Math.round(Number(value)||0)));
   let stars="";
   for(let n=1;n<=5;n++){
     stars+=`<span class="rv-star${n<=filled?" on":""}" aria-hidden="true">${n<=filled?"★":"☆"}</span>`;
   }
-  return `<span class="rv-stars" role="img" aria-label="${bnDigits(5)} এর মধ্যে ${bnDigits(filled)}">${stars}</span>`;
+  const label=tForLang(language,"starAria",{max:digits(5),n:digits(filled)});
+  return `<span class="rv-stars" role="img" aria-label="${esc(label)}">${stars}</span>`;
 }
 
-function reviewFirstName(value){
+function reviewFirstName(value,forLang){
+  const language=forLang==="en"?"en":"bn";
   const text=String(value==null?"":value).trim();
-  if(!text)return "গ্রাহক";
+  if(!text)return tForLang(language,"customerFallback");
   return text.split(/\s+/)[0];
 }
 
-function reviewDate(value){
+function reviewDate(value,forLang){
   if(!value)return "";
+  const language=forLang==="en"?"en":"bn";
   try{
     const date=new Date(value);
     if(Number.isNaN(date.getTime()))return "";
-    return date.toLocaleDateString("bn-BD",{day:"numeric",month:"long",year:"numeric",timeZone:"Asia/Dhaka"});
+    return date.toLocaleDateString(dateLocaleFor(language),{day:"numeric",month:"long",year:"numeric",timeZone:"Asia/Dhaka"});
   }catch(e){
     return "";
   }
 }
 
 function reviewItemHTML(review){
-  const name=reviewFirstName(review&&review.author_name);
-  const verified=review&&review.verified?'<span class="rv-verified">যাচাইকৃত ক্রেতা</span>':"";
-  const when=reviewDate(review&&review.created_at);
+  const name=reviewFirstName(review&&review.author_name,lang);
+  const verified=review&&review.verified?`<span class="rv-verified">${esc(t("reviewVerified"))}</span>`:"";
+  const when=reviewDate(review&&review.created_at,lang);
   const comment=String((review&&review.comment)||"").trim();
   const body=comment?`<p class="rv-comment">${esc(comment).replace(/\r\n?/g,"\n").replace(/\n/g,"<br>")}</p>`:"";
-  return `<article class="rv-item"><div class="rv-item-head"><strong>${esc(name)}</strong>${verified}${when?`<span class="rv-date">${esc(when)}</span>`:""}</div><div class="rv-item-stars">${reviewStarsHTML(review&&review.rating)}</div>${body}</article>`;
+  return `<article class="rv-item"><div class="rv-item-head"><strong>${esc(name)}</strong>${verified}${when?`<span class="rv-date">${esc(when)}</span>`:""}</div><div class="rv-item-stars">${reviewStarsHTML(review&&review.rating,lang)}</div>${body}</article>`;
 }
 
 function reviewStatNumber(row,keys){
@@ -2767,38 +2930,48 @@ function reviewBarsHTML(stats){
   return `<div class="rv-bars">${rows}</div>`;
 }
 
+/* "(N reviews)" uses the singular form in English when N is 1. */
+function reviewCountText(total){
+  const count=Number(total)||0;
+  if(lang==="en")return t(count===1?"reviewCountOne":"reviewCount",{count:bn(count)});
+  return t("reviewCount",{count:bn(count)});
+}
+
 function reviewSummaryHTML(stats){
-  return `<div class="rv-summary"><div class="rv-summary-left"><div class="rv-avg">${bn(stats.avg.toFixed(1))}</div>${reviewStarsHTML(stats.avg)}<div class="rv-count">(${bn(stats.total)} টি রিভিউ)</div></div>${reviewBarsHTML(stats)}</div>`;
+  return `<div class="rv-summary"><div class="rv-summary-left"><div class="rv-avg">${bn(stats.avg.toFixed(1))}</div>${reviewStarsHTML(stats.avg,lang)}<div class="rv-count">${esc(reviewCountText(stats.total))}</div></div>${reviewBarsHTML(stats)}</div>`;
 }
 
-function reviewStatusHTML(status){
-  const labels={pending:["অনুমোদনের অপেক্ষায়","pending"],approved:["প্রকাশিত","approved"],rejected:["প্রকাশ করা হয়নি","rejected"]};
-  const item=labels[status]||labels.pending;
-  return `<div class="rv-status"><span class="rv-pill ${item[1]}">${esc(item[0])}</span></div>`;
+/* forLang defaults to Bengali so the admin reviews tab stays Bengali in both languages. */
+function reviewStatusHTML(status,forLang){
+  const language=forLang==="en"?"en":"bn";
+  const keys={pending:"reviewStatusPending",approved:"reviewStatusApproved",rejected:"reviewStatusRejected"};
+  const cls=status==="approved"||status==="rejected"?status:"pending";
+  const key=keys[cls];
+  return `<div class="rv-status"><span class="rv-pill ${cls}">${esc(tForLang(language,key))}</span></div>`;
 }
 
-function reviewFormHTML(productId,own,flash){
+function reviewFormHTML(productId,own,message){
   const rating=own?Math.max(0,Math.min(5,Math.round(Number(own.rating)||0))):0;
   const comment=own&&own.comment!=null?String(own.comment):"";
-  const heading=own?"আপনার রিভিউ":"আপনার রিভিউ লিখুন";
-  const status=own?reviewStatusHTML(own.status):"";
-  const submitLabel=own?"আপডেট করুন":"রিভিউ জমা দিন";
-  const hint=own?'<p class="rv-hint">আপডেট করলে রিভিউ আবার যাচাইয়ের জন্য যাবে।</p>':"";
-  const deleteButton=own?`<button type="button" class="rv-delete" data-review-delete="${esc(own.id)}">রিভিউ মুছুন</button>`:"";
-  const guestNote=customerUser?"":'<p class="rv-guest-note">রিভিউ জমা দিতে Google সাইন ইন লাগবে।</p>';
-  const kind=flash&&["ok","bad","info"].includes(flash.kind)?flash.kind:"";
-  const message=flash?`<div class="rv-msg ${kind}" id="rvMsg" role="status" aria-live="polite">${esc(flash.text)}</div>`:'<div class="rv-msg" id="rvMsg" role="status" aria-live="polite"></div>';
-  const stars=[1,2,3,4,5].map(n=>`<button type="button" class="rv-star-btn${n<=rating?" on":""}" role="radio" aria-checked="${n===rating}" aria-label="${bn(5)} এর মধ্যে ${bn(n)}" data-review-star="${n}">${n<=rating?"★":"☆"}</button>`).join("");
+  const heading=own?t("yourReview"):t("writeReview");
+  const status=own?reviewStatusHTML(own.status,lang):"";
+  const submitLabel=own?t("updateReview"):t("submitReview");
+  const hint=own?`<p class="rv-hint">${esc(t("updateReviewHint"))}</p>`:"";
+  const deleteButton=own?`<button type="button" class="rv-delete" data-review-delete="${esc(own.id)}">${esc(t("deleteReview"))}</button>`:"";
+  const guestNote=customerUser?"":`<p class="rv-guest-note">${esc(t("reviewGuestNote"))}</p>`;
+  const kind=message&&validReviewKind(message.kind)?message.kind:"";
+  const messageHTML=message&&message.key?`<div class="rv-msg${kind?" "+kind:""}" id="rvMsg" role="status" aria-live="polite" data-key="${esc(message.key)}" data-kind="${kind}">${esc(t(message.key))}</div>`:'<div class="rv-msg" id="rvMsg" role="status" aria-live="polite"></div>';
+  const stars=[1,2,3,4,5].map(n=>`<button type="button" class="rv-star-btn${n<=rating?" on":""}" role="radio" aria-checked="${n===rating}" aria-label="${esc(t("starAria",{max:bn(5),n:bn(n)}))}" data-review-star="${n}">${n<=rating?"★":"☆"}</button>`).join("");
   return `<div class="rv-form-wrap" id="rvFormWrap">
-    <h3>${heading}</h3>
+    <h3>${esc(heading)}</h3>
     ${status}
     <form id="rvForm" data-product="${esc(productId)}" novalidate>
-      <div class="rv-picker" id="rvPicker" role="radiogroup" aria-label="স্টার রেটিং" data-rating="${rating}">${stars}</div>
-      <label class="rv-label" for="rvComment">আপনার মতামত (ঐচ্ছিক)</label>
-      <textarea id="rvComment" maxlength="1000" rows="4" placeholder="পণ্যটি সম্পর্কে আপনার মতামত লিখুন (ঐচ্ছিক)">${esc(comment)}</textarea>
-      <div class="rv-counter"><span id="rvCount">${bn(comment.length)}</span>/১০০০</div>
-      ${message}
-      <button type="submit" class="rv-submit" id="rvSubmit">${submitLabel}</button>
+      <div class="rv-picker" id="rvPicker" role="radiogroup" aria-label="${esc(t("ratingPickerAria"))}" data-rating="${rating}">${stars}</div>
+      <label class="rv-label" for="rvComment">${esc(t("reviewCommentLabel"))}</label>
+      <textarea id="rvComment" maxlength="${REVIEW_MAX}" rows="4" placeholder="${esc(t("reviewCommentPlaceholder"))}">${esc(comment)}</textarea>
+      <div class="rv-counter"><span id="rvCount">${bn(comment.length)}</span>/${bn(REVIEW_MAX)}</div>
+      ${messageHTML}
+      <button type="submit" class="rv-submit" id="rvSubmit">${esc(submitLabel)}</button>
       ${hint}
       ${deleteButton}
     </form>
@@ -2808,7 +2981,7 @@ function reviewFormHTML(productId,own,flash){
 
 function reviewListHTML(entry){
   const items=entry.reviews.length?entry.reviews.map(reviewItemHTML).join(""):"";
-  const more=entry.reviews.length<entry.total?`<button type="button" class="rv-more" data-review-more="1">আরও দেখুন</button>`:"";
+  const more=entry.reviews.length<entry.total?`<button type="button" class="rv-more" data-review-more="1">${esc(t("reviewMore"))}</button>`:"";
   return {items,more};
 }
 
@@ -2839,14 +3012,14 @@ function updateRatingLink(entry){
     return;
   }
   link.hidden=false;
-  link.innerHTML=`${reviewStarsHTML(entry.stats.avg)}<span class="rv-rating-count">(${bn(entry.stats.total)} টি রিভিউ)</span>`;
+  link.innerHTML=`${reviewStarsHTML(entry.stats.avg,lang)}<span class="rv-rating-count">${esc(reviewCountText(entry.stats.total))}</span>`;
 }
 
 function showReviewsError(productId){
   if(viewingProductId!==Number(productId))return;
   const body=$("pvReviewBody");
   if(!body)return;
-  body.innerHTML='<div class="rv-error"><p>রিভিউ লোড করা যায়নি।</p><button type="button" class="rv-retry" data-review-retry="1">আবার চেষ্টা করুন</button></div>';
+  body.innerHTML=`<div class="rv-error"><p>${esc(t("reviewsLoadError"))}</p><button type="button" class="rv-retry" data-review-retry="1">${esc(t("retry"))}</button></div>`;
   const link=$("pvRatingLink");
   if(link)link.hidden=true;
 }
@@ -2856,11 +3029,14 @@ function renderReviews(productId,entry){
   const body=$("pvReviewBody");
   if(!body)return;
   updateRatingLink(entry);
-  const summary=entry.stats.total>0?reviewSummaryHTML(entry.stats):'<p class="rv-empty">এখনো কোনো রিভিউ নেই। প্রথম রিভিউটি আপনিই দিন!</p>';
+  const summary=entry.stats.total>0?reviewSummaryHTML(entry.stats):`<p class="rv-empty">${esc(t("reviewEmpty"))}</p>`;
   const list=reviewListHTML(entry);
   const flash=takeReviewFlash(productId);
-  body.innerHTML=`<div id="rvSummary">${summary}</div><div id="rvList">${list.items}</div><div id="rvMoreWrap">${list.more}</div><div id="rvFormSlot">${reviewFormHTML(productId,entry.own,flash)}</div>`;
+  if(flash)reviewMessage={productId:Number(productId),key:flash.key,kind:validReviewKind(flash.kind)};
+  const message=reviewMessage&&reviewMessage.productId===Number(productId)?reviewMessage:null;
+  body.innerHTML=`<div id="rvSummary">${summary}</div><div id="rvList">${list.items}</div><div id="rvMoreWrap">${list.more}</div><div id="rvFormSlot">${reviewFormHTML(productId,entry.own,message)}</div>`;
   updateReviewCounter();
+  renderReviewMessage();
 }
 
 async function loadReviews(productId,options){
@@ -2874,7 +3050,7 @@ async function loadReviews(productId,options){
     return;
   }
   const body=$("pvReviewBody");
-  if(body)body.innerHTML='<div class="rv-loading">রিভিউ লোড হচ্ছে…</div>';
+  if(body)body.innerHTML=`<div class="rv-loading">${esc(t("reviewsLoading"))}</div>`;
   if(!sb){
     console.error("reviews load failed: Supabase is not configured");
     showReviewsError(id);
@@ -2935,7 +3111,7 @@ async function loadMoreReviews(productId){
   const more=$("rvMoreWrap")?$("rvMoreWrap").querySelector("[data-review-more]"):null;
   if(more){
     more.disabled=true;
-    more.textContent="লোড হচ্ছে…";
+    more.textContent=t("reviewLoadingMore");
   }
   const from=entry.reviews.length;
   const to=from+REVIEWS_PAGE-1;
@@ -2956,9 +3132,9 @@ async function loadMoreReviews(productId){
     console.error("reviews load failed:",error);
     if(more){
       more.disabled=false;
-      more.textContent="আরও দেখুন";
+      more.textContent=t("reviewMore");
     }
-    showReviewMessage("রিভিউ লোড করা যায়নি।","bad");
+    showReviewMessage("reviewsLoadError","bad");
   }finally{
     entry.loadingMore=false;
   }
@@ -2990,12 +3166,39 @@ function updateReviewCounter(){
   counter.textContent=bn(comment.value.length);
 }
 
-function showReviewMessage(text,kind){
+function validReviewKind(kind){
+  return kind==="ok"||kind==="bad"||kind==="info"?kind:"";
+}
+
+function showReviewMessage(key,kind){
+  reviewMessage={productId:viewingProductId,key,kind:validReviewKind(kind)};
+  renderReviewMessage();
+}
+
+function renderReviewMessage(){
   const box=$("rvMsg");
   if(!box)return;
-  const valid=kind==="ok"||kind==="bad"||kind==="info"?kind:"";
-  box.className="rv-msg"+(valid?" "+valid:"");
-  box.textContent=text;
+  if(!reviewMessage||reviewMessage.productId!==viewingProductId){
+    box.className="rv-msg";
+    box.textContent="";
+    delete box.dataset.key;
+    delete box.dataset.kind;
+    return;
+  }
+  box.className="rv-msg"+(reviewMessage.kind?" "+reviewMessage.kind:"");
+  box.dataset.key=reviewMessage.key;
+  box.dataset.kind=reviewMessage.kind;
+  box.textContent=t(reviewMessage.key);
+}
+
+function restoreReviewFormState(state){
+  if(!state||state.productId!==viewingProductId)return;
+  const form=$("rvForm");
+  if(!form)return;
+  setReviewPicker(state.rating);
+  const comment=$("rvComment");
+  if(comment)comment.value=state.comment;
+  updateReviewCounter();
 }
 
 async function onReviewSubmit(event){
@@ -3006,13 +3209,13 @@ async function onReviewSubmit(event){
   if(!Number.isInteger(productId))return;
   const rating=reviewPickerValue();
   if(!(rating>=1&&rating<=5)){
-    showReviewMessage("আগে স্টার রেটিং বেছে নিন।","bad");
+    showReviewMessage("errReviewRating","bad");
     return;
   }
   const comment=$("rvComment")?$("rvComment").value.trim():"";
   if(!customerUser){
     writeStore(REVIEW_DRAFT_KEY,{ts:Date.now(),productId,rating,comment});
-    showReviewMessage("রিভিউ জমা দিতে Google দিয়ে সাইন ইন করুন।","info");
+    showReviewMessage("errReviewSignIn","info");
     startGoogleSignIn(false);
     return;
   }
@@ -3022,11 +3225,11 @@ async function onReviewSubmit(event){
 async function saveReview(productId,rating,comment){
   if(reviewSaving)return false;
   if(!sb){
-    showReviewMessage("রিভিউ সংরক্ষণ করা যায়নি। আবার চেষ্টা করুন।","bad");
+    showReviewMessage("errReviewSave","bad");
     return false;
   }
   if(!customerUser){
-    showReviewMessage("রিভিউ জমা দিতে Google দিয়ে সাইন ইন করুন।","info");
+    showReviewMessage("errReviewSignIn","info");
     return false;
   }
   reviewSaving=true;
@@ -3034,7 +3237,7 @@ async function saveReview(productId,rating,comment){
   const label=button?button.textContent:"";
   if(button){
     button.disabled=true;
-    button.textContent="পাঠানো হচ্ছে…";
+    button.textContent=t("reviewSubmitSaving");
   }
   let error=null;
   try{
@@ -3050,26 +3253,26 @@ async function saveReview(productId,rating,comment){
       button.textContent=label;
     }
     console.error("review save failed:",error);
-    if(viewingProductId===Number(productId))showReviewMessage("রিভিউ সংরক্ষণ করা যায়নি। আবার চেষ্টা করুন।","bad");
+    if(viewingProductId===Number(productId))showReviewMessage("errReviewSave","bad");
     return false;
   }
   clearStore(REVIEW_DRAFT_KEY);
   reviewsCache.delete(productId);
-  reviewFlash={productId,text:"ধন্যবাদ! আপনার রিভিউ যাচাইয়ের পর প্রকাশিত হবে।",kind:"ok"};
+  reviewFlash={productId,key:"reviewThanks",kind:"ok"};
   await loadReviews(productId,{force:true});
   reviewSaving=false;
-  if(viewingProductId===Number(productId))showReviewMessage("ধন্যবাদ! আপনার রিভিউ যাচাইয়ের পর প্রকাশিত হবে।","ok");
+  if(viewingProductId===Number(productId))showReviewMessage("reviewThanks","ok");
   return true;
 }
 
 function handleReviewDelete(button){
   if(!customerUser){
-    showReviewMessage("রিভিউ মুছতে Google দিয়ে সাইন ইন করুন।","info");
+    showReviewMessage("errReviewDeleteSignIn","info");
     return;
   }
   if(button.dataset.confirm!=="1"){
     button.dataset.confirm="1";
-    button.textContent="নিশ্চিত? মুছুন";
+    button.textContent=t("reviewDeleteConfirm");
     return;
   }
   deleteReview(button.dataset.reviewDelete,button);
@@ -3079,7 +3282,7 @@ async function deleteReview(id,button){
   if(!id||!sb)return;
   const productId=viewingProductId;
   button.disabled=true;
-  button.textContent="মুছছে…";
+  button.textContent=t("reviewDeleting");
   let error=null;
   try{
     const result=await sb.from("product_reviews").delete().eq("id",id);
@@ -3091,13 +3294,13 @@ async function deleteReview(id,button){
     console.error("review delete failed:",error);
     button.disabled=false;
     button.dataset.confirm="";
-    button.textContent="রিভিউ মুছুন";
-    if(viewingProductId===productId)showReviewMessage("রিভিউ মোছা যায়নি। আবার চেষ্টা করুন।","bad");
+    button.textContent=t("deleteReview");
+    if(viewingProductId===productId)showReviewMessage("errReviewDelete","bad");
     return;
   }
   if(!productId)return;
   reviewsCache.delete(productId);
-  reviewFlash={productId,text:"আপনার রিভিউ মুছে ফেলা হয়েছে।",kind:"ok"};
+  reviewFlash={productId,key:"reviewDeleted",kind:"ok"};
   await loadReviews(productId,{force:true});
 }
 
@@ -3152,7 +3355,7 @@ function waitForReviewForm(productId,tries){
     saveReview(productId,draft.rating,draft.comment);
     return;
   }
-  showReviewMessage("সাইন ইন সম্পন্ন হয়নি। আবার চেষ্টা করুন।","bad");
+  showReviewMessage("authFail","bad");
   clearStore(REVIEW_DRAFT_KEY);
 }
 
