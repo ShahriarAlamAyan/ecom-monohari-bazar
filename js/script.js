@@ -72,7 +72,61 @@ const I18N={
     waValue:"০১৯৬৯-৫১৭০৯৯",
     addressLabel:"ঠিকানা:",
     addressValue:"গিদ্দা নারায়ণপুর, পুরাতন সমাজ কল্যাণ",
-    footer:"© মনোহারি বাজার। পণ্যের দাম ও প্রাপ্যতা অর্ডারের আগে দোকানে নিশ্চিত করুন।"
+    footer:"© মনোহারি বাজার। পণ্যের দাম ও প্রাপ্যতা অর্ডারের আগে দোকানে নিশ্চিত করুন।",
+    sheetTitle:"অর্ডার শিট",
+    sheetCloseAria:"অর্ডার শিট বন্ধ করুন",
+    authNote:"এখনই কিছু কিনতে হবে না—স্বাধীনভাবে সব পণ্য দেখুন ও কার্টে রাখুন। অর্ডার নিশ্চিত করার সময়েই কেবল Google দিয়ে সাইন ইন করতে হবে।",
+    authGoogle:"Google দিয়ে সাইন ইন",
+    authRedirecting:"Google-এ নিয়ে যাওয়া হচ্ছে...",
+    authSignOut:"সাইন আউট",
+    customerFallback:"গ্রাহক",
+    fieldName:"আপনার নাম",
+    fieldPhone:"মোবাইল নম্বর",
+    fieldPhonePlaceholder:"০১৭XXXXXXXX",
+    fieldAddress:"ডেলিভারির সম্পূর্ণ ঠিকানা",
+    fieldAddressPlaceholder:"এলাকা, ইউনিয়ন/ওয়ার্ড, গ্রাম বা বাসার ঠিকানা",
+    paymentTitle:"পেমেন্ট",
+    payCod:"ক্যাশ অন ডেলিভারি",
+    payBkash:"বিকাশ",
+    payNagad:"নগদ",
+    payNote:"বিকাশ/নগদে পেমেন্টে প্রতি {per} টাকায় {cashback} টাকা ক্যাশব্যাক। অর্ডার নিশ্চিত করার আগে অগ্রিম পেমেন্ট করতে হবে। অর্ডার নিশ্চিতের পরে পেমেন্ট করলে ক্যাশব্যাক নেই।",
+    trxLabel:"বিকাশ/নগদের ট্রানজেকশন আইডি",
+    trxPlaceholder:"TrxID লিখুন",
+    paidBefore:"আমি অর্ডার নিশ্চিত করার আগেই পেমেন্ট সম্পন্ন করেছি",
+    noteLabel:"বিশেষ নির্দেশনা (ঐচ্ছিক)",
+    orderConfirm:"অর্ডার নিশ্চিত করুন",
+    orderSubmitting:"অর্ডার পাঠানো হচ্ছে...",
+    orderDoneTitle:"অর্ডার নিশ্চিত",
+    orderDoneHeading:"অর্ডার নিশ্চিত হয়েছে!",
+    orderDoneText:"ধন্যবাদ! আমরা আপনার অর্ডার পেয়েছি। আমাদের প্রতিনিধি শীঘ্রই ফোনে যোগাযোগ করে অর্ডারটি নিশ্চিত করবেন।",
+    orderDoneKeep:"এই অর্ডার নম্বরটি সংরক্ষণ করে রাখুন। যোগাযোগের সময় এটি বললে দ্রুত সহায়তা পাবেন।",
+    orderDoneClose:"কেনাকাটা চালিয়ে যান",
+    sumSubtotal:"পণ্যের মোট",
+    sumDelivery:"ডেলিভারি চার্জ",
+    sumFree:"বিনামূল্যে",
+    sumSaving:"ডেলিভারি সাশ্রয়",
+    sumTotal:"সর্বমোট",
+    sumEmpty:"কার্ট খালি। আগে পণ্য যোগ করুন।",
+    doneOrderNo:"অর্ডার নম্বর",
+    donePhone:"মোবাইল নম্বর",
+    doneTotal:"মোট পরিশোধযোগ্য",
+    errProductsLoading:"পণ্য লোড হচ্ছে, একটু অপেক্ষা করুন।",
+    errCartEmpty:"আগে কার্টে পণ্য যোগ করুন।",
+    errSignInRequired:"অর্ডার নিশ্চিত করতে আগে Google দিয়ে সাইন ইন করুন।",
+    errFieldsRequired:"নাম, মোবাইল নম্বর ও ঠিকানা দিন।",
+    errPhoneInvalid:"সঠিক মোবাইল নম্বর দিন, যেমন ০১৭XXXXXXXX।",
+    errWalletPayment:"ক্যাশব্যাক পেতে অর্ডার নিশ্চিত করার আগে পেমেন্ট করুন, TrxID দিন এবং নিশ্চিতকরণ বক্সে টিক দিন।",
+    afterHoursLate:"আমাদের অনলাইন শপ রাত ৯টার পর বন্ধ হয়ে যায়। তাই আপনার অর্ডারটি আমরা আগামীকাল সকাল ৮টা থেকে ৯টার মধ্যে পৌঁছে দেব, ইনশাআল্লাহ। এই ডেলিভারি সময়ে আপনার সম্মতি থাকলে OK চাপ দিয়ে অর্ডার কনফার্ম করুন।",
+    afterHoursEarly:"আমাদের দোকান এখন বন্ধ। আপনার অর্ডারটি আজ সকাল ৮টা থেকে ৯টার মধ্যে পৌঁছে দেওয়া হবে, ইনশাআল্লাহ। এই ডেলিভারি সময়ে সম্মতি থাকলে OK চাপুন।",
+    errAfterHoursDeclined:"আপনি ডেলিভারির সময়ে সম্মতি দেননি। অর্ডারটি পাঠানো হয়নি।",
+    errNoServer:"অর্ডার সার্ভারে পাঠানো যাচ্ছে না। একটু পরে আবার চেষ্টা করুন অথবা দোকানে ফোন করুন।",
+    errOrderFailed:"অর্ডার পাঠানো যায়নি। ইন্টারনেট সংযোগ দেখে আবার চেষ্টা করুন।",
+    authOk:"সাইন ইন সম্পন্ন। এবার অর্ডার নিশ্চিত করুন।",
+    authFail:"সাইন ইন সম্পন্ন হয়নি। আবার চেষ্টা করুন।",
+    errGoogleUnavailable:"Google সাইন ইন এখন পাওয়া যাচ্ছে না। একটু পরে আবার চেষ্টা করুন।",
+    errGoogleStart:"Google সাইন ইন শুরু করা যায়নি। আবার চেষ্টা করুন।",
+    msgSignedOut:"সাইন আউট হয়েছে। অর্ডার করতে আবার Google দিয়ে সাইন ইন করুন।",
+    announceOrderDone:"অর্ডার নিশ্চিত হয়েছে। অর্ডার নম্বর {code}"
   },
   en:{
     brand:"Monohari Bazar",
@@ -131,7 +185,61 @@ const I18N={
     waValue:"01969-517099",
     addressLabel:"Address:",
     addressValue:"Gidda Narayanpur, Puraton Samaj Kalyan",
-    footer:"© Monohari Bazar. Please confirm prices and availability with the shop before ordering."
+    footer:"© Monohari Bazar. Please confirm prices and availability with the shop before ordering.",
+    sheetTitle:"Order sheet",
+    sheetCloseAria:"Close order sheet",
+    authNote:"You do not need to buy anything now—browse all products freely and add them to your cart. You only need to sign in with Google when you confirm the order.",
+    authGoogle:"Sign in with Google",
+    authRedirecting:"Redirecting to Google...",
+    authSignOut:"Sign out",
+    customerFallback:"Customer",
+    fieldName:"Your name",
+    fieldPhone:"Mobile number",
+    fieldPhonePlaceholder:"017XXXXXXXX",
+    fieldAddress:"Full delivery address",
+    fieldAddressPlaceholder:"Area, union/ward, village or house address",
+    paymentTitle:"Payment",
+    payCod:"Cash on Delivery",
+    payBkash:"bKash",
+    payNagad:"Nagad",
+    payNote:"Pay with bKash/Nagad and get ৳{cashback} cashback on every ৳{per}. Pay in advance before confirming the order. There is no cashback if you pay after confirming the order.",
+    trxLabel:"bKash/Nagad transaction ID",
+    trxPlaceholder:"Enter TrxID",
+    paidBefore:"I have completed the payment before confirming the order",
+    noteLabel:"Special instructions (optional)",
+    orderConfirm:"Confirm order",
+    orderSubmitting:"Placing order...",
+    orderDoneTitle:"Order confirmed",
+    orderDoneHeading:"Order confirmed!",
+    orderDoneText:"Thank you! We have received your order. Our representative will call you shortly to confirm it.",
+    orderDoneKeep:"Keep this order number. Mention it when we contact you for faster help.",
+    orderDoneClose:"Continue shopping",
+    sumSubtotal:"Item subtotal",
+    sumDelivery:"Delivery charge",
+    sumFree:"Free",
+    sumSaving:"Delivery saving",
+    sumTotal:"Grand total",
+    sumEmpty:"Your cart is empty. Add products first.",
+    doneOrderNo:"Order number",
+    donePhone:"Mobile number",
+    doneTotal:"Total payable",
+    errProductsLoading:"Products are loading, please wait a moment.",
+    errCartEmpty:"Add products to the cart first.",
+    errSignInRequired:"Sign in with Google before confirming the order.",
+    errFieldsRequired:"Enter your name, mobile number and address.",
+    errPhoneInvalid:"Enter a valid mobile number, e.g. 017XXXXXXXX.",
+    errWalletPayment:"To get cashback, pay before confirming the order, enter the TrxID and tick the confirmation box.",
+    afterHoursLate:"Our online shop closes after 9 PM. Your order will be delivered tomorrow between 8 AM and 9 AM, InshaAllah. If you agree to this delivery time, press OK to confirm the order.",
+    afterHoursEarly:"Our shop is closed now. Your order will be delivered today between 8 AM and 9 AM, InshaAllah. If you agree to this delivery time, press OK.",
+    errAfterHoursDeclined:"You did not agree to the delivery time. The order was not sent.",
+    errNoServer:"The order cannot be sent to the server. Try again later or call the shop.",
+    errOrderFailed:"The order could not be sent. Check your internet connection and try again.",
+    authOk:"Sign-in complete. You can now confirm your order.",
+    authFail:"Sign-in did not complete. Please try again.",
+    errGoogleUnavailable:"Google sign-in is not available right now. Please try again later.",
+    errGoogleStart:"Could not start Google sign-in. Please try again.",
+    msgSignedOut:"You are signed out. Sign in with Google again to place an order.",
+    announceOrderDone:"Order confirmed. Order number {code}"
   }
 };
 /* Customer-facing display helpers. bn(n) keeps the old name but returns plain digits in English. */
@@ -175,9 +283,28 @@ function pCat(product){
   if(lang==="en"&&typeof product.ce==="string"&&product.ce.trim())return product.ce;
   return product.c||"";
 }
+/* Numbers that appear inside translated static text (for example the payment note) */
+function commaNumber(n){
+  return String(n).replace(/\B(?=(\d{3})+(?!\d))/g,",");
+}
+/* Refresh data-i18n-vars attributes whose values come from JS constants and active-language digits */
+function syncStaticVarAttrs(){
+  const payNote=$("payNote");
+  if(!payNote)return;
+  payNote.setAttribute("data-i18n-vars",JSON.stringify({
+    per:bn(commaNumber(DISCOUNT_AT)),
+    cashback:bn(Math.round(DISCOUNT_AT*0.02))
+  }));
+}
 function applyStaticTranslations(){
+  syncStaticVarAttrs();
   document.querySelectorAll("[data-i18n]").forEach(el=>{
-    el.textContent=t(el.getAttribute("data-i18n"));
+    let vars=null;
+    const raw=el.getAttribute("data-i18n-vars");
+    if(raw){
+      try{vars=JSON.parse(raw);}catch(e){vars=null;}
+    }
+    el.textContent=t(el.getAttribute("data-i18n"),vars);
   });
   document.querySelectorAll("[data-i18n-placeholder]").forEach(el=>{
     el.setAttribute("placeholder",t(el.getAttribute("data-i18n-placeholder")));
@@ -232,7 +359,15 @@ function setLang(next){
   updateResultsBar();
   updateDeliveryProgress();
   updateCustomerAuthBox();
-  if($("sheet")&&$("sheet").classList.contains("on"))sum();
+  renderCheckoutMessage();
+  if($("sheet")&&$("sheet").classList.contains("on")){
+    if(lastOrderDone&&$("orderDone")&&!$("orderDone").hidden){
+      renderOrderDoneView(lastOrderDone);
+    }else{
+      sum();
+    }
+    updateSheetTitle();
+  }
   rerenderOpenProduct();
 }
 if(lang==="en"){
@@ -654,23 +789,56 @@ function updateDeliveryProgress(){
   if($("deliveryProgress"))$("deliveryProgress").innerHTML=block;
   if($("deliveryProgressCart"))$("deliveryProgressCart").innerHTML=block;
 }
+/* Checkout messages are tracked by I18N key so a language change can re-translate them */
+function setCheckoutMessage(key,vars){
+  const el=$("err");
+  if(!el)return;
+  el.dataset.key=key||"";
+  el.dataset.vars=vars?JSON.stringify(vars):"";
+  el.textContent=key?t(key,vars):"";
+}
+function clearCheckoutMessage(){
+  setCheckoutMessage("",null);
+}
+function checkoutMessageKey(){
+  const el=$("err");
+  return el&&el.dataset.key?el.dataset.key:"";
+}
+function renderCheckoutMessage(){
+  const el=$("err");
+  if(!el)return;
+  const key=el.dataset.key||"";
+  let vars=null;
+  if(el.dataset.vars){
+    try{vars=JSON.parse(el.dataset.vars);}catch(e){vars=null;}
+  }
+  el.textContent=key?t(key,vars):"";
+}
+let lastOrderDone=null;
 function sum(){
   const ids=Object.keys(cart),s=sub(),f=deliveryFee(),total=s+f;
   const lines=ids.map(id=>{
     const product=P.find(p=>p.id==id);
     if(!product)return "";
-    return `<div><span>${esc(product.n)} × ${esc(formatQtyBn(cart[id],product.u))}</span><span>${bnDigits(lineTotal(product,cart[id]))} টাকা</span></div>`;
+    return `<div><span>${esc(pName(product))} × ${esc(formatQty(cart[id],product.u))}</span><span>${esc(money(lineTotal(product,cart[id])))}</span></div>`;
   }).join("");
-  $("sum").innerHTML=lines?lines+`<div><span>পণ্যের মোট</span><span>${bnDigits(s)} টাকা</span></div><div><span>ডেলিভারি চার্জ</span><span>${f===0?"বিনামূল্যে":bnDigits(f)+" টাকা"}</span></div><div><span>ডেলিভারি সাশ্রয়</span><span>${bnDigits(BASE_DELIVERY-f)} টাকা</span></div><div style="font-weight:700"><span>সর্বমোট</span><span>${bnDigits(total)} টাকা</span></div>`:"কার্ট খালি। আগে পণ্য যোগ করুন।";
+  const deliveryText=f===0?esc(t("sumFree")):esc(money(f));
+  $("sum").innerHTML=lines?lines+`<div><span>${esc(t("sumSubtotal"))}</span><span>${esc(money(s))}</span></div><div><span>${esc(t("sumDelivery"))}</span><span>${deliveryText}</span></div><div><span>${esc(t("sumSaving"))}</span><span>${esc(money(BASE_DELIVERY-f))}</span></div><div style="font-weight:700"><span>${esc(t("sumTotal"))}</span><span>${esc(money(total))}</span></div>`:esc(t("sumEmpty"));
   updateDeliveryProgress();
 }
+function updateSheetTitle(){
+  const title=$("shtitle");
+  if(!title)return;
+  const done=$("orderDone")&&!$("orderDone").hidden;
+  title.textContent=t(done?"orderDoneTitle":"sheetTitle");
+}
 
-function openSheet(){close_();closeMenu();resetSheetView();sum();updateCustomerAuthBox();
+function openSheet(){close_();closeMenu();resetSheetView();sum();updateCustomerAuthBox();updateSheetTitle();
   $("ov").classList.add("on");$("sheet").classList.add("on");$("sheet").setAttribute("aria-hidden","false");
   /* Google থেকে ফেরার URL-এ ত্রুটি থাকলে শিট খোলার সময় একবার দেখানো হয় */
   if(oauthErrorPending){
     oauthErrorPending=false;
-    $("err").textContent=AUTH_FAIL_TEXT;
+    setCheckoutMessage("authFail");
   }
 }
 function closeSheet(){$("sheet").classList.remove("on");$("sheet").setAttribute("aria-hidden","true");if(!$("adm").classList.contains("on"))$("ov").classList.remove("on")}
@@ -705,33 +873,33 @@ function normalizePhone(text){
 let submitting=false;
 $("order").onclick=async()=>{
   if(submitting)return;
-  if(productsState!=="ready"){$("err").textContent="পণ্য লোড হচ্ছে, একটু অপেক্ষা করুন।";return;}
+  if(productsState!=="ready"){setCheckoutMessage("errProductsLoading");return;}
   const ids=Object.keys(cart);
-  if(!ids.length){$("err").textContent="আগে কার্টে পণ্য যোগ করুন।";return}
+  if(!ids.length){setCheckoutMessage("errCartEmpty");return}
   if(!customerUser){
-    $("err").textContent="অর্ডার নিশ্চিত করতে আগে Google দিয়ে সাইন ইন করুন।";
+    setCheckoutMessage("errSignInRequired");
     focusGoogleSignIn();
     return;
   }
   const nm=$("nm").value.trim(),ad=$("ad").value.trim();
   const ph=normalizePhone($("ph").value);
-  if(!nm||!ph||!ad){$("err").textContent="নাম, মোবাইল নম্বর ও ঠিকানা দিন।";return}
-  if(!/^(\+?88)?01[3-9]\d{8}$/.test(ph)){$("err").textContent="সঠিক মোবাইল নম্বর দিন, যেমন ০১৭XXXXXXXX।";return}
-  $("err").textContent="";
+  if(!nm||!ph||!ad){setCheckoutMessage("errFieldsRequired");return}
+  if(!/^(\+?88)?01[3-9]\d{8}$/.test(ph)){setCheckoutMessage("errPhoneInvalid");return}
+  clearCheckoutMessage();
   const s=sub(),f=deliveryFee(),total=s+f,pay=document.querySelector('input[name="pay"]:checked').value,nt=$("nt").value.trim();
   const isWallet=pay==="বিকাশ"||pay==="নগদ",trxid=$("trxid").value.trim(),paidBefore=$("paidBefore").checked;
-  if(isWallet&&(!paidBefore||!trxid)){$("err").textContent="ক্যাশব্যাক পেতে অর্ডার নিশ্চিত করার আগে পেমেন্ট করুন, TrxID দিন এবং নিশ্চিতকরণ বক্সে টিক দিন।";return;}
+  if(isWallet&&(!paidBefore||!trxid)){setCheckoutMessage("errWalletPayment");return;}
   const cashback=isWallet&&paidBefore?Math.round(s*0.02):0;
   /* দোকান বন্ধ থাকলে (রাত ৯টার পর বা সকাল ৮টার আগে) ডেলিভারি সময়ের সম্মতি নেওয়া হয় */
   const bdHour=getBangladeshHour();
-  let afterHoursMsg="";
+  let afterHoursKey="";
   if(bdHour>=21){
-    afterHoursMsg="আমাদের অনলাইন শপ রাত ৯টার পর বন্ধ হয়ে যায়। তাই আপনার অর্ডারটি আমরা আগামীকাল সকাল ৮টা থেকে ৯টার মধ্যে পৌঁছে দেব, ইনশাআল্লাহ। এই ডেলিভারি সময়ে আপনার সম্মতি থাকলে OK চাপ দিয়ে অর্ডার কনফার্ম করুন।";
+    afterHoursKey="afterHoursLate";
   }else if(bdHour<8){
-    afterHoursMsg="আমাদের দোকান এখন বন্ধ। আপনার অর্ডারটি আজ সকাল ৮টা থেকে ৯টার মধ্যে পৌঁছে দেওয়া হবে, ইনশাআল্লাহ। এই ডেলিভারি সময়ে সম্মতি থাকলে OK চাপুন।";
+    afterHoursKey="afterHoursEarly";
   }
-  if(afterHoursMsg&&!window.confirm(afterHoursMsg)){
-    $("err").textContent="আপনি ডেলিভারির সময়ে সম্মতি দেননি। অর্ডারটি পাঠানো হয়নি।";
+  if(afterHoursKey&&!window.confirm(t(afterHoursKey))){
+    setCheckoutMessage("errAfterHoursDeclined");
     return;
   }
   /* অর্ডার তৈরি */
@@ -739,9 +907,9 @@ $("order").onclick=async()=>{
   const itemsSummaryText=items.map(i=>`${i.name} × ${formatQtyBn(i.qty,i.unit)} = ${Math.round(Number(i.price)*Number(i.qty))} টাকা`).join("; ");
   let order_code=generateOrderCode();
   const btn=$("order");
-  submitting=true;btn.disabled=true;btn.textContent="অর্ডার পাঠানো হচ্ছে...";
-  const fail=msg=>{submitting=false;btn.disabled=false;btn.textContent="অর্ডার নিশ্চিত করুন";$("err").textContent=msg};
-  if(!sb){fail("অর্ডার সার্ভারে পাঠানো যাচ্ছে না। একটু পরে আবার চেষ্টা করুন অথবা দোকানে ফোন করুন।");return;}
+  submitting=true;btn.disabled=true;btn.textContent=t("orderSubmitting");
+  const fail=key=>{submitting=false;btn.disabled=false;btn.textContent=t("orderConfirm");setCheckoutMessage(key)};
+  if(!sb){fail("errNoServer");return;}
   /* order_code UNIQUE; একই কোড থাকলে (23505) নতুন কোড নিয়ে সর্বোচ্চ ৩ বার চেষ্টা */
   let insertError=null;
   for(let attempt=0;attempt<3;attempt++){
@@ -757,7 +925,7 @@ $("order").onclick=async()=>{
   }
   if(insertError){
     console.error("order insert failed:",insertError);
-    fail("অর্ডার পাঠানো যায়নি। ইন্টারনেট সংযোগ দেখে আবার চেষ্টা করুন।");
+    fail("errOrderFailed");
     return;
   }
   /* Google Sheet ব্যাকআপ—ব্যর্থ হলেও গ্রাহক আটকাবেন না */
@@ -776,21 +944,27 @@ $("order").onclick=async()=>{
   document.querySelector('input[name="pay"]').checked=true;
   close_();
   showOrderDone({code:order_code,phone:ph,total});
-  submitting=false;btn.disabled=false;btn.textContent="অর্ডার নিশ্চিত করুন";
-  announce("অর্ডার নিশ্চিত হয়েছে। অর্ডার নম্বর "+order_code);
+  submitting=false;btn.disabled=false;btn.textContent=t("orderConfirm");
+  announce(t("announceOrderDone",{code:order_code}));
 };
 /* অর্ডার নিশ্চিত হওয়ার পর দেখানো স্ক্রিন */
+function renderOrderDoneView(o){
+  $("doneSummary").innerHTML=`<div><span>${esc(t("doneOrderNo"))}</span><span class="code">${esc(o.code)}</span></div>
+    <div><span>${esc(t("donePhone"))}</span><span>${esc(bn(o.phone))}</span></div>
+    <div style="font-weight:700"><span>${esc(t("doneTotal"))}</span><span>${esc(money(o.total))}</span></div>`;
+}
 function showOrderDone(o){
-  $("doneSummary").innerHTML=`<div><span>অর্ডার নম্বর</span><span class="code">${esc(o.code)}</span></div>
-    <div><span>মোবাইল নম্বর</span><span>${esc(bnDigits(o.phone))}</span></div>
-    <div style="font-weight:700"><span>মোট পরিশোধযোগ্য</span><span>${bnDigits(o.total)} টাকা</span></div>`;
+  lastOrderDone={code:o.code,phone:o.phone,total:o.total};
+  renderOrderDoneView(lastOrderDone);
   $("checkoutBody").hidden=true;$("orderDone").hidden=false;
-  $("shtitle").textContent="অর্ডার নিশ্চিত";
+  updateSheetTitle();
   $("sheet").scrollTop=0;
 }
 function resetSheetView(){
   if(!$("orderDone")||$("orderDone").hidden)return;
-  $("orderDone").hidden=true;$("checkoutBody").hidden=false;$("shtitle").textContent="অর্ডার শিট";
+  lastOrderDone=null;
+  $("orderDone").hidden=true;$("checkoutBody").hidden=false;
+  updateSheetTitle();
 }
 $("doneClose").onclick=()=>{resetSheetView();closeSheet()};
 
@@ -898,9 +1072,7 @@ $("loginDialog").addEventListener("close",()=>{
    শুধু অর্ডার নিশ্চিত করার সময় Google সাইন ইন লাগে। গ্রাহক লগইন
    কখনো #adm অ্যাক্সেস দেয় না—সেটি শুধু shop_admins + adminUser দিয়েই হয়। */
 let customerUser=null;
-/* সাইন-ইন ফেরার মেসেজ এক জায়গায়, যাতে লেখা বদলে না যায় */
-const AUTH_OK_TEXT="সাইন ইন সম্পন্ন। এবার অর্ডার নিশ্চিত করুন।";
-const AUTH_FAIL_TEXT="সাইন ইন সম্পন্ন হয়নি। আবার চেষ্টা করুন।";
+/* সাইন-ইন ফেরার মেসেজ I18N key দিয়ে চিহ্নিত হয় (authOk / authFail) */
 /* Google থেকে ফেরার URL-এ error / error_description আছে কি না */
 function oauthErrorInUrl(){
   try{
@@ -938,7 +1110,7 @@ function updateCustomerAuthBox(){
   if(customerUser){
     const name=customerName(customerUser);
     note.hidden=true;btn.hidden=true;who.hidden=false;
-    $("custName").textContent=name||"গ্রাহক";
+    $("custName").textContent=name||t("customerFallback");
     const email=customerUser.email||"";
     $("custEmail").textContent=email&&email!==name?email:"";
     $("custEmail").hidden=!$("custEmail").textContent;
@@ -953,8 +1125,8 @@ function setCustomerUser(user){
   updateCustomerAuthBox();
   if(typeof syncReviewAuthUI==="function")syncReviewAuthUI();
   /* সেশন দেরিতে এলে খোলা শিটের ব্যর্থ বার্তাটি সফল বার্তায় বদলে যায় */
-  if(customerUser&&$("sheet").classList.contains("on")&&$("err").textContent===AUTH_FAIL_TEXT){
-    $("err").textContent=AUTH_OK_TEXT;
+  if(customerUser&&$("sheet").classList.contains("on")&&checkoutMessageKey()==="authFail"){
+    setCheckoutMessage("authOk");
   }
 }
 /* অর্ডার গেটে সাইন-ইন বাটনটি সাময়িকভাবে হাইলাইট ও ফোকাস করা হয় */
@@ -969,7 +1141,7 @@ function focusGoogleSignIn(){
 async function startGoogleSignIn(withCheckoutResume=true){
   const btn=$("googleSignIn");
   if(!sb){
-    if(withCheckoutResume&&$("err"))$("err").textContent="Google সাইন ইন এখন পাওয়া যাচ্ছে না। একটু পরে আবার চেষ্টা করুন।";
+    if(withCheckoutResume)setCheckoutMessage("errGoogleUnavailable");
     return false;
   }
   /* চেকআউট থেকে গেলে ফর্ম ও পেমেন্ট পছন্দ সংরক্ষণ; TrxID কখনো সংরক্ষণ হয় না */
@@ -977,28 +1149,27 @@ async function startGoogleSignIn(withCheckoutResume=true){
     const payChoice=document.querySelector('input[name="pay"]:checked');
     writeStore(RESUME_KEY,{ts:Date.now(),name:$("nm").value,phone:$("ph").value,address:$("ad").value,note:$("nt").value,pay:payChoice?payChoice.value:""});
   }
-  const label=btn?btn.textContent:"";
   if(btn){
     btn.disabled=true;
-    btn.textContent="Google-এ নিয়ে যাওয়া হচ্ছে...";
+    btn.textContent=t("authRedirecting");
   }
   try{
     const {error}=await sb.auth.signInWithOAuth({provider:"google",options:{redirectTo:window.location.origin+window.location.pathname}});
     if(error){
       if(btn){
         btn.disabled=false;
-        btn.textContent=label;
+        btn.textContent=t("authGoogle");
       }
-      if(withCheckoutResume&&$("err"))$("err").textContent="Google সাইন ইন শুরু করা যায়নি। আবার চেষ্টা করুন।";
+      if(withCheckoutResume)setCheckoutMessage("errGoogleStart");
       return false;
     }
     return true;
   }catch(e){
     if(btn){
       btn.disabled=false;
-      btn.textContent=label;
+      btn.textContent=t("authGoogle");
     }
-    if(withCheckoutResume&&$("err"))$("err").textContent="Google সাইন ইন শুরু করা যায়নি। আবার চেষ্টা করুন।";
+    if(withCheckoutResume)setCheckoutMessage("errGoogleStart");
     return false;
   }
 }
@@ -1012,7 +1183,7 @@ if($("custSignOut"))$("custSignOut").onclick=async()=>{
   setCustomerUser(null);
   /* অ্যাডমিন ও গ্রাহক একই Supabase সেশন ভাগ করেন */
   if(adminUser){adminUser=null;adminButton();if($("adm").classList.contains("on"))closeAdm();}
-  $("err").textContent="সাইন আউট হয়েছে। অর্ডার করতে আবার Google দিয়ে সাইন ইন করুন।";
+  setCheckoutMessage("msgSignedOut");
 };
 if(sb){
   sb.auth.getSession().then(async({data})=>{
@@ -1063,7 +1234,7 @@ function resumeAfterSignIn(){
   fillIfEmpty("nt",saved.note);
   restorePayment(saved.pay);
   openSheet();
-  $("err").textContent=customerUser?AUTH_OK_TEXT:AUTH_FAIL_TEXT;
+  setCheckoutMessage(customerUser?"authOk":"authFail");
 }
 function applyAll(){
   for(const id of Object.keys(cart)){
