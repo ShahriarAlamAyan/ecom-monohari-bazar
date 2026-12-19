@@ -67,6 +67,12 @@ footer{padding:24px 0 40px;color:var(--muted);text-align:center;border-top:1px s
 .pay{display:flex;gap:8px;flex-wrap:wrap}
 .pay label,.chk{display:flex;flex-direction:row;align-items:center;gap:6px;border:1px solid var(--line);border-radius:8px;padding:6px 14px;cursor:pointer}
 .pay input,.chk input{width:auto}
+.pay.wallet-off{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+.pay.wallet-off>label:first-child{grid-column:1/-1}
+#sheet .pay.wallet-off label:not(:first-child){cursor:default;background:#fafafa;border-color:#e2e2e2;padding:6px 8px;gap:5px;flex-wrap:wrap;pointer-events:none}
+.pay.wallet-off label:not(:first-child)>span:not(.pay-soon){color:#737373}
+.pay.wallet-off label:not(:first-child) input{margin:0;opacity:.5}
+.pay-soon{font-size:12px;font-weight:500;line-height:1.4;color:#6b7280;background:#f1f2f4;border-radius:999px;padding:1px 7px;white-space:nowrap}
 .sum{border:1px dashed var(--line);border-radius:10px;padding:10px 14px;font-size:15px}
 .sum div{display:flex;justify-content:space-between;gap:12px}
 .arow{display:flex;align-items:center;gap:8px;padding:10px 0;border-bottom:1px dashed var(--line)}
@@ -353,6 +359,20 @@ section{padding:34px 0}.grid{gap:16px}.item{border:1px solid #e9e9e9;border-radi
 #loginGo{width:100%;background:#16803c;color:#fff;min-height:48px;border:0;border-radius:12px;font:inherit;font-weight:700;cursor:pointer}
 #loginGo:disabled{opacity:.75;cursor:progress}
 #loginCancel{width:100%;min-height:44px;border:1px solid #ddd;border-radius:12px;background:#fff;color:#111;font:inherit;cursor:pointer}
+
+/* ===== AFTER-HOURS DIALOG ===== */
+.ahdlg{border:0;border-radius:18px;padding:22px;width:min(400px,calc(100vw - 32px));max-height:calc(100dvh - 32px);overflow:auto;background:#fff;color:#182a22;font:inherit;box-shadow:0 24px 60px rgba(17,24,20,.24)}
+.ahdlg::backdrop{background:rgba(17,24,20,.42)}
+.ahdlg h3{margin:0 0 8px;font-size:20px;line-height:1.35;color:#111}
+.ahdlg p{margin:0;font-size:15px;line-height:1.65;color:#4b5563}
+.ah-actions{display:grid;grid-template-columns:1fr;gap:10px;margin-top:20px}
+.ah-actions button{min-height:48px;padding:10px 14px;border-radius:12px;font:inherit;font-size:15px;font-weight:700;line-height:1.35;cursor:pointer}
+.ah-yes{background:var(--accent);border:1px solid var(--accent);color:#fff}
+.ah-yes:hover{background:#127338;border-color:#127338}
+.ah-no{background:#fff;border:1px solid #c9d4ce;color:#182a22}
+.ah-no:hover{background:#f6f7f2}
+.ah-actions button:focus-visible{outline:3px solid rgba(22,128,60,.35);outline-offset:2px}
+@media(min-width:440px){.ah-actions{grid-template-columns:minmax(0,.85fr) minmax(0,1.15fr)}}
 
 /* ===== PRODUCT DETAILS ===== */
 /* #productView / #backBtn | index.html; logic in productViewHTML() / openProduct() in js/script.js */

@@ -103,7 +103,7 @@
     <label><span data-i18n="fieldName">আপনার নাম</span><input id="nm" autocomplete="name"></label>
     <label><span data-i18n="fieldPhone">মোবাইল নম্বর</span><input id="ph" inputmode="tel" autocomplete="tel" placeholder="০১৭XXXXXXXX" data-i18n-placeholder="fieldPhonePlaceholder"></label>
     <label><span data-i18n="fieldAddress">ডেলিভারির সম্পূর্ণ ঠিকানা</span><textarea id="ad" rows="2" placeholder="এলাকা, ইউনিয়ন/ওয়ার্ড, গ্রাম বা বাসার ঠিকানা" data-i18n-placeholder="fieldAddressPlaceholder"></textarea></label>
-    <div><div style="font-weight:500;font-size:15px;margin-bottom:6px" data-i18n="paymentTitle">পেমেন্ট</div><div class="pay"><label><input type="radio" name="pay" value="ক্যাশ অন ডেলিভারি" checked><span data-i18n="payCod">ক্যাশ অন ডেলিভারি</span></label><label><input type="radio" name="pay" value="বিকাশ"><span data-i18n="payBkash">বিকাশ</span></label><label><input type="radio" name="pay" value="নগদ"><span data-i18n="payNagad">নগদ</span></label></div><p id="payNote" style="margin:7px 0 0;color:#16803c;font-size:14px;font-weight:600" data-i18n="payNote">বিকাশ/নগদে পেমেন্টে প্রতি ১,০০০ টাকায় ২০ টাকা ক্যাশব্যাক। অর্ডার নিশ্চিত করার আগে অগ্রিম পেমেন্ট করতে হবে। অর্ডার নিশ্চিতের পরে পেমেন্ট করলে ক্যাশব্যাক নেই।</p><div id="advancePaymentFields" hidden style="margin-top:10px"><label><span data-i18n="trxLabel">বিকাশ/নগদের ট্রানজেকশন আইডি</span><input id="trxid" autocomplete="off" placeholder="TrxID লিখুন" data-i18n-placeholder="trxPlaceholder"></label><label class="chk" style="margin-top:8px"><input type="checkbox" id="paidBefore"><span data-i18n="paidBefore">আমি অর্ডার নিশ্চিত করার আগেই পেমেন্ট সম্পন্ন করেছি</span></label></div></div>
+    <div><div style="font-weight:500;font-size:15px;margin-bottom:6px" data-i18n="paymentTitle">পেমেন্ট</div><div class="pay"><label><input type="radio" name="pay" value="ক্যাশ অন ডেলিভারি" checked><span data-i18n="payCod">ক্যাশ অন ডেলিভারি</span></label><label><input type="radio" name="pay" value="বিকাশ" disabled><span data-i18n="payBkash">বিকাশ</span><span class="pay-soon" data-i18n="paySoon">শীঘ্রই আসছে</span></label><label><input type="radio" name="pay" value="নগদ" disabled><span data-i18n="payNagad">নগদ</span><span class="pay-soon" data-i18n="paySoon">শীঘ্রই আসছে</span></label></div><p id="payNote" style="margin:7px 0 0;color:#16803c;font-size:14px;font-weight:600" data-i18n="payNote">বিকাশ/নগদে পেমেন্টে প্রতি ১,০০০ টাকায় ২০ টাকা ক্যাশব্যাক। অর্ডার নিশ্চিত করার আগে অগ্রিম পেমেন্ট করতে হবে। অর্ডার নিশ্চিতের পরে পেমেন্ট করলে ক্যাশব্যাক নেই।</p><div id="advancePaymentFields" hidden style="margin-top:10px"><label><span data-i18n="trxLabel">বিকাশ/নগদের ট্রানজেকশন আইডি</span><input id="trxid" autocomplete="off" placeholder="TrxID লিখুন" data-i18n-placeholder="trxPlaceholder"></label><label class="chk" style="margin-top:8px"><input type="checkbox" id="paidBefore"><span data-i18n="paidBefore">আমি অর্ডার নিশ্চিত করার আগেই পেমেন্ট সম্পন্ন করেছি</span></label></div></div>
     <label><span data-i18n="noteLabel">বিশেষ নির্দেশনা (ঐচ্ছিক)</span><textarea id="nt" rows="2"></textarea></label>
     <div class="err" id="err" role="alert"></div>
     <button class="order" id="order" data-i18n="orderConfirm">অর্ডার নিশ্চিত করুন</button>
@@ -208,6 +208,15 @@
     <div id="rlist"></div>
   </div>
 </div>
+
+<dialog id="afterHoursDialog" class="ahdlg" aria-labelledby="afterHoursTitle" aria-describedby="afterHoursText">
+  <h3 id="afterHoursTitle" data-i18n="afterHoursTitle">ডেলিভারির সময়</h3>
+  <p id="afterHoursText" data-i18n="afterHoursLate">আমাদের অনলাইন শপ রাত ৯টার পর বন্ধ হয়ে যায়। তাই আপনার অর্ডারটি আমরা আগামীকাল সকাল ৮টা থেকে ৯টার মধ্যে পৌঁছে দেব, ইনশাআল্লাহ। এই ডেলিভারি সময়ে আপনার সম্মতি থাকলে OK চাপ দিয়ে অর্ডার কনফার্ম করুন।</p>
+  <div class="ah-actions">
+    <button type="button" class="ah-no" id="afterHoursNo" data-i18n="afterHoursNo">এখন না</button>
+    <button type="button" class="ah-yes" id="afterHoursYes" data-i18n="afterHoursYes">ঠিক আছে, অর্ডার করুন</button>
+  </div>
+</dialog>
 
 <dialog id="loginDialog" class="logindlg" aria-labelledby="loginTitle"><form id="loginForm" novalidate><h3 id="loginTitle">অ্যাডমিন লগইন</h3><label>ইমেইল<input id="loginEmail" type="email" autocomplete="username"></label><label>পাসওয়ার্ড<input id="loginPass" type="password" autocomplete="current-password"></label><label class="chk"><input type="checkbox" id="loginShow">পাসওয়ার্ড দেখান</label><div class="err" id="loginErr" role="alert"></div><button type="submit" class="order" id="loginGo">লগইন</button><button type="button" class="ib" id="loginCancel">বাতিল</button></form></dialog>
 

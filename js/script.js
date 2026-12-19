@@ -1,4 +1,6 @@
 const BASE_DELIVERY=50,DISCOUNT_DELIVERY=30,FREE_DELIVERY_AT=1500,DISCOUNT_AT=1000;
+/* Wallet payments (bKash/Nagad) stay disabled, faded, and hidden from checkout until this is true */
+const WALLET_PAYMENTS_ENABLED=false;
 /* পণ্য শুধু Supabase থেকে আসে—কোনো ডেমো/ফেক তালিকা নেই */
 let P=[];
 let productsState="loading";
@@ -92,6 +94,7 @@ const I18N={
     payCod:"ক্যাশ অন ডেলিভারি",
     payBkash:"বিকাশ",
     payNagad:"নগদ",
+    paySoon:"শীঘ্রই আসছে",
     payNote:"বিকাশ/নগদে পেমেন্টে প্রতি {per} টাকায় {cashback} টাকা ক্যাশব্যাক। অর্ডার নিশ্চিত করার আগে অগ্রিম পেমেন্ট করতে হবে। অর্ডার নিশ্চিতের পরে পেমেন্ট করলে ক্যাশব্যাক নেই।",
     trxLabel:"বিকাশ/নগদের ট্রানজেকশন আইডি",
     trxPlaceholder:"TrxID লিখুন",
@@ -124,8 +127,11 @@ const I18N={
     errFieldsRequired:"নাম, মোবাইল নম্বর ও ঠিকানা দিন।",
     errPhoneInvalid:"সঠিক মোবাইল নম্বর দিন, যেমন ০১৭XXXXXXXX।",
     errWalletPayment:"ক্যাশব্যাক পেতে অর্ডার নিশ্চিত করার আগে পেমেন্ট করুন, TrxID দিন এবং নিশ্চিতকরণ বক্সে টিক দিন।",
+    afterHoursTitle:"ডেলিভারির সময়",
     afterHoursLate:"আমাদের অনলাইন শপ রাত ৯টার পর বন্ধ হয়ে যায়। তাই আপনার অর্ডারটি আমরা আগামীকাল সকাল ৮টা থেকে ৯টার মধ্যে পৌঁছে দেব, ইনশাআল্লাহ। এই ডেলিভারি সময়ে আপনার সম্মতি থাকলে OK চাপ দিয়ে অর্ডার কনফার্ম করুন।",
     afterHoursEarly:"আমাদের দোকান এখন বন্ধ। আপনার অর্ডারটি আজ সকাল ৮টা থেকে ৯টার মধ্যে পৌঁছে দেওয়া হবে, ইনশাআল্লাহ। এই ডেলিভারি সময়ে সম্মতি থাকলে OK চাপুন।",
+    afterHoursYes:"ঠিক আছে, অর্ডার করুন",
+    afterHoursNo:"এখন না",
     errAfterHoursDeclined:"আপনি ডেলিভারির সময়ে সম্মতি দেননি। অর্ডারটি পাঠানো হয়নি।",
     errNoServer:"অর্ডার সার্ভারে পাঠানো যাচ্ছে না। একটু পরে আবার চেষ্টা করুন অথবা দোকানে ফোন করুন।",
     errOrderFailed:"অর্ডার পাঠানো যায়নি। ইন্টারনেট সংযোগ দেখে আবার চেষ্টা করুন।",
@@ -276,6 +282,7 @@ const I18N={
     payCod:"Cash on Delivery",
     payBkash:"bKash",
     payNagad:"Nagad",
+    paySoon:"Coming soon",
     payNote:"Pay with bKash/Nagad and get ৳{cashback} cashback on every ৳{per}. Pay in advance before confirming the order. There is no cashback if you pay after confirming the order.",
     trxLabel:"bKash/Nagad transaction ID",
     trxPlaceholder:"Enter TrxID",
@@ -308,8 +315,11 @@ const I18N={
     errFieldsRequired:"Enter your name, mobile number and address.",
     errPhoneInvalid:"Enter a valid mobile number, e.g. 017XXXXXXXX.",
     errWalletPayment:"To get cashback, pay before confirming the order, enter the TrxID and tick the confirmation box.",
+    afterHoursTitle:"Delivery time",
     afterHoursLate:"Our online shop closes after 9 PM. Your order will be delivered tomorrow between 8 AM and 9 AM, InshaAllah. If you agree to this delivery time, press OK to confirm the order.",
     afterHoursEarly:"Our shop is closed now. Your order will be delivered today between 8 AM and 9 AM, InshaAllah. If you agree to this delivery time, press OK.",
+    afterHoursYes:"OK, place order",
+    afterHoursNo:"Not now",
     errAfterHoursDeclined:"You did not agree to the delivery time. The order was not sent.",
     errNoServer:"The order cannot be sent to the server. Try again later or call the shop.",
     errOrderFailed:"The order could not be sent. Check your internet connection and try again.",
@@ -967,8 +977,41 @@ mm.onclick=e=>{if(e.target.closest("a,button"))closeMenu()};
 document.addEventListener("click",e=>{if(!mm.contains(e.target))closeMenu()});
 
 /* অগ্রিম পেমেন্ট নির্বাচন */
-function updateAdvancePaymentFields(){const pay=document.querySelector('input[name="pay"]:checked')?.value;const show=pay==="বিকাশ"||pay==="নগদ";$("advancePaymentFields").hidden=!show;if(!show){$("trxid").value="";$("paidBefore").checked=false;}}
-document.querySelectorAll('input[name="pay"]').forEach(r=>r.addEventListener("change",updateAdvancePaymentFields));
+function updateAdvancePaymentFields(){
+  const pay=document.querySelector('input[name="pay"]:checked')?.value;
+  const show=WALLET_PAYMENTS_ENABLED&&(pay==="বিকাশ"||pay==="নগদ");
+  $("advancePaymentFields").hidden=!show;
+  if(!show){$("trxid").value="";$("paidBefore").checked=false;}
+}
+/* Wallet options, cashback note, and advance fields follow WALLET_PAYMENTS_ENABLED */
+function syncPaymentOptions(){
+  const enabled=!!WALLET_PAYMENTS_ENABLED;
+  const payBox=document.querySelector(".pay");
+  if(payBox)payBox.classList.toggle("wallet-off",!enabled);
+  document.querySelectorAll('input[name="pay"]').forEach(radio=>{
+    const wallet=radio.value==="বিকাশ"||radio.value==="নগদ";
+    radio.disabled=!enabled&&wallet;
+  });
+  if(!enabled){
+    const cod=document.querySelector('input[name="pay"]');
+    if(cod)cod.checked=true;
+  }
+  if($("payNote"))$("payNote").hidden=!enabled;
+  document.querySelectorAll(".pay-soon").forEach(badge=>{badge.hidden=enabled;});
+  updateAdvancePaymentFields();
+}
+syncPaymentOptions();
+function onPaymentChange(){
+  if(WALLET_PAYMENTS_ENABLED)updateAdvancePaymentFields();
+  else syncPaymentOptions();
+}
+document.querySelectorAll('input[name="pay"]').forEach(r=>r.addEventListener("change",onPaymentChange));
+/* Disabled wallet labels must not activate their radio (covers label clicks too) */
+document.querySelector(".pay")?.addEventListener("click",event=>{
+  if(WALLET_PAYMENTS_ENABLED)return;
+  const label=event.target.closest("label");
+  if(label&&label.querySelector('input[name="pay"]:disabled'))event.preventDefault();
+},true);
 
 /* অর্ডার শিট */
 function deliveryFeeForSubtotal(s){return s>=FREE_DELIVERY_AT?0:(s>=DISCOUNT_AT?DISCOUNT_DELIVERY:BASE_DELIVERY)}
@@ -1152,6 +1195,49 @@ async function refreshOpenOrder(){
 }
 
 let submitting=false;
+/* After-hours order confirmation: in-page dialog, or native confirm() fallback */
+function askAfterHours(kind){
+  const key=kind==="late"||kind==="afterHoursLate"?"afterHoursLate":"afterHoursEarly";
+  const dialog=$("afterHoursDialog");
+  if(!dialog||typeof dialog.showModal!=="function")return Promise.resolve(window.confirm(t(key)));
+  const text=$("afterHoursText"),yes=$("afterHoursYes"),no=$("afterHoursNo");
+  text.textContent=t(key);
+  text.dataset.i18n=key;
+  if(dialog.open&&typeof dialog.close==="function")dialog.close();
+  return new Promise(resolve=>{
+    let done=false;
+    const cleanup=()=>{
+      yes.removeEventListener("click",onYes);
+      no.removeEventListener("click",onNo);
+      dialog.removeEventListener("cancel",onCancel);
+      dialog.removeEventListener("close",onClose);
+      dialog.removeEventListener("click",onBackdrop);
+    };
+    const settle=value=>{
+      if(done)return;
+      done=true;
+      cleanup();
+      if(dialog.open&&typeof dialog.close==="function")dialog.close();
+      resolve(value);
+    };
+    const onYes=()=>settle(true);
+    const onNo=()=>settle(false);
+    const onCancel=event=>{event.preventDefault();settle(false);};
+    const onClose=()=>settle(false);
+    const onBackdrop=event=>{
+      if(event.target!==dialog)return;
+      const rect=dialog.getBoundingClientRect();
+      if(event.clientX<rect.left||event.clientX>rect.right||event.clientY<rect.top||event.clientY>rect.bottom)settle(false);
+    };
+    yes.addEventListener("click",onYes);
+    no.addEventListener("click",onNo);
+    dialog.addEventListener("cancel",onCancel);
+    dialog.addEventListener("close",onClose);
+    dialog.addEventListener("click",onBackdrop);
+    dialog.showModal();
+    yes.focus();
+  });
+}
 $("order").onclick=async()=>{
   if(submitting)return;
   if(productsState!=="ready"){setCheckoutMessage("errProductsLoading");return;}
@@ -1167,9 +1253,12 @@ $("order").onclick=async()=>{
   if(!nm||!ph||!ad){setCheckoutMessage("errFieldsRequired");return}
   if(!/^01[3-9]\d{8}$/.test(ph)){setCheckoutMessage("errPhoneInvalid");return}
   clearCheckoutMessage();
-  const pay=document.querySelector('input[name="pay"]:checked').value,nt=$("nt").value.trim();
-  const isWallet=pay==="বিকাশ"||pay==="নগদ",trxid=$("trxid").value.trim(),paidBefore=$("paidBefore").checked;
+  const payChoice=document.querySelector('input[name="pay"]:checked');
+  const pay=WALLET_PAYMENTS_ENABLED&&payChoice?payChoice.value:"ক্যাশ অন ডেলিভারি",nt=$("nt").value.trim();
+  const isWallet=pay==="বিকাশ"||pay==="নগদ",trxid=WALLET_PAYMENTS_ENABLED?$("trxid").value.trim():"",paidBefore=WALLET_PAYMENTS_ENABLED&&$("paidBefore").checked;
   if(isWallet&&(!paidBefore||!trxid)){setCheckoutMessage("errWalletPayment");return;}
+  const btn=$("order");
+  const restoreOrderButton=()=>{submitting=false;btn.disabled=false;btn.textContent=t("orderConfirm");};
   /* দোকান বন্ধ থাকলে (রাত ৯টার পর বা সকাল ৮টার আগে) ডেলিভারি সময়ের সম্মতি নেওয়া হয় */
   const bdHour=getBangladeshHour();
   let afterHoursKey="";
@@ -1178,18 +1267,21 @@ $("order").onclick=async()=>{
   }else if(bdHour<8){
     afterHoursKey="afterHoursEarly";
   }
-  if(afterHoursKey&&!window.confirm(t(afterHoursKey))){
-    setCheckoutMessage("errAfterHoursDeclined");
-    return;
+  if(afterHoursKey){
+    submitting=true;btn.disabled=true;
+    if(!await askAfterHours(afterHoursKey==="afterHoursLate"?"late":"early")){
+      restoreOrderButton();
+      setCheckoutMessage("errAfterHoursDeclined");
+      return;
+    }
   }
   /* অর্ডার সার্ভারের RPC-তে পাঠানো হয়; দাম, মোট ও অর্ডার কোড সার্ভারই ঠিক করে */
   const p_items=ids.map(id=>{
     const product=P.find(p=>String(p.id)===String(id));
     return {id:product?product.id:Number(id),qty:Number(cart[id])};
   });
-  const btn=$("order");
   submitting=true;btn.disabled=true;btn.textContent=t("orderSubmitting");
-  const fail=(key,vars)=>{submitting=false;btn.disabled=false;btn.textContent=t("orderConfirm");setCheckoutMessage(key,vars);};
+  const fail=(key,vars)=>{restoreOrderButton();setCheckoutMessage(key,vars);};
   if(!sb){fail("errNoServer");return;}
   let rpcError=null,rpcData=null;
   try{
@@ -1573,9 +1665,11 @@ function fillOpenOrderField(id,value,replaceValue){
 }
 function restorePayment(value){
   if(!value)return;
-  document.querySelectorAll('input[name="pay"]').forEach(radio=>{
-    if(radio.value===value)radio.checked=true;
-  });
+  const radios=[...document.querySelectorAll('input[name="pay"]')];
+  const match=radios.find(radio=>radio.value===value&&!radio.disabled);
+  const fallback=radios.find(radio=>!radio.disabled)||radios[0];
+  if(match)match.checked=true;
+  else if(fallback)fallback.checked=true;
   updateAdvancePaymentFields();
 }
 function resumeAfterSignIn(){
