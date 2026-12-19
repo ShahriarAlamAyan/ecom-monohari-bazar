@@ -11,7 +11,7 @@ Condensed briefing for an AI assistant that cannot see the code. Source of truth
 
 ## 2. Stack, branches and deployment
 
-- Static HTML + hand-written CSS + one classic script. No build step, framework, package manager, tests, bundler, or `vercel.json`. Files: `index.html` (216 lines), `css/styles.css` (523), `js/script.js` (~3773), `README.md`, `images/hero.webp` (exists), `changes.diff` (unused snapshot).
+- Static HTML + hand-written CSS + one classic script. No build step, framework, package manager, tests, bundler, or `vercel.json`. Files: `index.html` (216 lines), `css/styles.css` (523), `js/script.js` (~3773), `README.md`, `images/hero.webp` (exists).
 - Libraries/services: Google Fonts Hind Siliguri (400–700); Supabase JS v2 from jsDelivr (`@supabase/supabase-js@2`, not patch-pinned); Supabase Postgres/Auth/Storage; Google Analytics 4 in `index.html`; Vercel static hosting. Client Supabase URL and publishable anon key sit in `js/script.js` (public; never copy them).
 - Git: current branch `alpha`; local branches `alpha`, `lang`, `master`, `order-merge`; remote `alpha`, `lang`, `master`; HEAD `8b9e996 order merge update`, working tree clean. `master` is stated as old/unused. Vercel deploys from `alpha` (previews for pushed work); `TODO(owner)`: confirm the Vercel branch/environment mapping and the status of extra branches.
 - Vercel previews share the **production Supabase database**: test orders/products are real. Delete test rows after testing. `TODO(owner)`: confirm the live Vercel settings, Site URL, and OAuth redirect allow-list.
