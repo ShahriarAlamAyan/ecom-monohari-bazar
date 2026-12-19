@@ -944,6 +944,7 @@ function render(){
   $("total").textContent=money(sub());
   $("cnt").textContent=bn(ids.length);
   if($("floatCnt"))$("floatCnt").textContent=bn(ids.length);
+  if($("floatingCart"))$("floatingCart").hidden=!ids.length;
   if(typeof updateDeliveryProgress==="function")updateDeliveryProgress();
 }
 $("lines").addEventListener("click",event=>{
