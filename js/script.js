@@ -1,9 +1,14 @@
 const BASE_DELIVERY=50,DISCOUNT_DELIVERY=30,FREE_DELIVERY_AT=1500,DISCOUNT_AT=1000;
+const MIN_SKELETON_MS=700;
 /* Wallet payments (bKash/Nagad) stay disabled, faded, and hidden from checkout until this is true */
 const WALLET_PAYMENTS_ENABLED=false;
 /* পণ্য শুধু Supabase থেকে আসে—কোনো ডেমো/ফেক তালিকা নেই */
 let P=[];
 let productsState="loading";
+const SKELETON_STARTED_AT=Date.now();
+const INITIAL_HASH=window.location.hash||"";
+let skeletonMinPending=true;
+let gridRevealDone=false;
 /* Bengali category -> most frequent English category name among its products */
 let categoryEnMap={};
 /* Approved review summary per product id: { count, avg }. Loaded after products. */
@@ -721,12 +726,27 @@ let q="",cart=loadCart();
 let resumePending=!!readStore(RESUME_KEY);
 
 /* একই ফিল্টার নিয়ম গ্রিড ও ফলাফল বার—দুই জায়গায় ব্যবহার হয় */
+let gridRanks=new Map(),gridRankNext=0;
+function ensureGridRanks(list){
+  const fresh=list.filter(x=>!gridRanks.has(String(x.id)));
+  if(!fresh.length)return;
+  for(let i=fresh.length-1;i>0;i--){
+    const j=Math.floor(Math.random()*(i+1));
+    const t=fresh[i];fresh[i]=fresh[j];fresh[j]=t;
+  }
+  fresh.forEach(x=>gridRanks.set(String(x.id),gridRankNext++));
+}
 function visibleProducts(){
+  ensureGridRanks(P);
   const needle=q.trim().toLowerCase();
-  if(!needle)return P;
-  return P.filter(x=>{
+  const list=needle?P.filter(x=>{
     const haystack=[x.n,x.d,x.c,x.ne,x.de,x.ce,categoryEnMap[x.c]].map(value=>value==null?"":String(value)).join(" ").toLowerCase();
     return haystack.includes(needle);
+  }):P.slice();
+  return list.sort((a,b)=>{
+    const stock=(a.o?1:0)-(b.o?1:0);
+    if(stock)return stock;
+    return (gridRanks.get(String(a.id))??0)-(gridRanks.get(String(b.id))??0);
   });
 }
 function grid(){
@@ -743,7 +763,9 @@ function grid(){
     $("grid").innerHTML=`<p class="empty">${esc(t(q.trim()?"gridNoMatch":"gridEmpty"))}</p>`;
     return;
   }
-  $("grid").innerHTML=L.map(productCardHTML).join("");
+  const reveal=!gridRevealDone;
+  gridRevealDone=true;
+  $("grid").innerHTML=L.map(p=>productCardHTML(p,reveal?"reveal-in":"")).join("");
 }
 /* Approved review stars, average, and count for one card; empty without reviews. */
 function ratingHTML(product){
@@ -790,10 +812,10 @@ function patchCardRatings(){
   });
 }
 /* কার্ডের মার্কআপ—গ্রিড ও সম্পর্কিত পণ্যের রো দুই জায়গাতেই একই */
-function productCardHTML(product){
+function productCardHTML(product,extraClass){
   const name=pName(product);
   const description=pDesc(product)||pCat(product);
-  return `<article class="item" data-id="${esc(product.id)}"><div class="swatch${product.img?" has":""}" style="background:${esc(product.k)}">${product.img?`<img src="${esc(product.img)}" alt="${esc(name)}" loading="lazy">`:esc(name[0])}</div>
+  return `<article class="item${extraClass?" "+extraClass:""}" data-id="${esc(product.id)}"><div class="swatch${product.img?" has":""}" style="background:${esc(product.k)}">${product.img?`<img src="${esc(product.img)}" alt="${esc(name)}" loading="lazy">`:esc(name[0])}</div>
   <div class="body"><h3><a class="pv-link" href="#product-${esc(product.id)}">${esc(name)}</a></h3><small>${esc(description)}</small>
   <div class="rate" data-rate>${ratingHTML(product)}</div>
   <div class="price">${money(product.p)}<small> / ${esc(unitLabel(product.u))}</small></div>
@@ -1417,12 +1439,18 @@ if(configured()&&window.supabase) sb=window.supabase.createClient(SUPABASE_URL,S
 function adminButton(){ $("madm").textContent=adminUser?"এডমিন প্যানেল":"এডমিন লগইন"; }
 async function refreshProducts(){
   if(!sb){
+    skeletonMinPending=false;
     productsState="error";
     grid();
     return;
   }
+  let skipSkeleton=false;
+  if(skeletonMinPending){
+    skipSkeleton=/^#product-\d+$/.test(INITIAL_HASH)||!!readStore(RESUME_KEY)||!!readStore(REVIEW_DRAFT_KEY);
+  }
   const {data,error}=await sb.from("products").select("*").order("id");
   if(error){
+    skeletonMinPending=false;
     console.error(error);
     /* পুরোনো পণ্য থাকলে সেগুলোই দেখানো থাকে; না থাকলে ত্রুটি-অবস্থা */
     if(!P.length){
@@ -1430,6 +1458,13 @@ async function refreshProducts(){
       grid();
     }
     return;
+  }
+  if(skeletonMinPending){
+    skeletonMinPending=false;
+    if(!skipSkeleton){
+      const remain=MIN_SKELETON_MS-(Date.now()-SKELETON_STARTED_AT);
+      if(remain>0)await new Promise(resolve=>setTimeout(resolve,remain));
+    }
   }
   productsState="ready";
   P=(data||[]).map(x=>{
