@@ -90,6 +90,19 @@ const I18N={
     authRedirecting:"Google-এ নিয়ে যাওয়া হচ্ছে...",
     authSignOut:"সাইন আউট",
     customerFallback:"গ্রাহক",
+    accountTitle:"আমার অ্যাকাউন্ট",
+    accountOpenAria:"আমার অ্যাকাউন্ট খুলুন",
+    accountCloseAria:"অ্যাকাউন্ট বন্ধ করুন",
+    accountGuestNote:"অর্ডার ও রিভিউ সংরক্ষণ করতে Google দিয়ে সাইন ইন করুন।",
+    accountOrdersTitle:"আমার অর্ডার",
+    accountOrdersLoading:"আপনার অর্ডার লোড হচ্ছে…",
+    accountOrdersEmpty:"এখনো কোনো অর্ডার নেই।",
+    accountOrdersError:"অর্ডারগুলো লোড করা যায়নি।",
+    accountOrderUpdated:"{count} বার আপডেট হয়েছে",
+    accountOrderStatusPending:"অপেক্ষমাণ",
+    accountOrderStatusConfirmed:"নিশ্চিত",
+    accountOrderStatusDelivered:"ডেলিভারি হয়েছে",
+    accountOrderStatusCancelled:"বাতিল",
     fieldName:"আপনার নাম",
     fieldPhone:"মোবাইল নম্বর",
     fieldPhonePlaceholder:"০১৭XXXXXXXX",
@@ -278,6 +291,19 @@ const I18N={
     authRedirecting:"Redirecting to Google...",
     authSignOut:"Sign out",
     customerFallback:"Customer",
+    accountTitle:"My account",
+    accountOpenAria:"Open my account",
+    accountCloseAria:"Close account",
+    accountGuestNote:"Sign in with Google to save your orders and reviews.",
+    accountOrdersTitle:"My orders",
+    accountOrdersLoading:"Loading your orders…",
+    accountOrdersEmpty:"No orders yet.",
+    accountOrdersError:"Could not load your orders.",
+    accountOrderUpdated:"Updated {count} time(s)",
+    accountOrderStatusPending:"Pending",
+    accountOrderStatusConfirmed:"Confirmed",
+    accountOrderStatusDelivered:"Delivered",
+    accountOrderStatusCancelled:"Cancelled",
     fieldName:"Your name",
     fieldPhone:"Mobile number",
     fieldPhonePlaceholder:"017XXXXXXXX",
@@ -570,6 +596,7 @@ function setLang(next){
   updateResultsBar();
   updateDeliveryProgress();
   updateCustomerAuthBox();
+  updateAccountUI();
   renderCheckoutMessage();
   if($("sheet")&&$("sheet").classList.contains("on")){
     if(lastOrderDone&&$("orderDone")&&!$("orderDone").hidden){
@@ -987,7 +1014,7 @@ $("lines").addEventListener("click",event=>{
   add(Number(button.dataset.id),delta);
 });
 
-function open_(){sum();$("drawer").classList.add("open");$("drawer").setAttribute("aria-hidden","false")}
+function open_(){closeAcct(false);closeMenu();sum();$("drawer").classList.add("open");$("drawer").setAttribute("aria-hidden","false")}
 function close_(){$("drawer").classList.remove("open");$("drawer").setAttribute("aria-hidden","true")}
 $("open").onclick=open_;$("close").onclick=close_;$("floatingCart").onclick=open_;
 
@@ -1102,7 +1129,7 @@ function updateSheetTitle(){
   title.textContent=t(done?(lastOrderDone&&lastOrderDone.mode==="appended"?"orderAddedHeading":"orderDoneTitle"):"sheetTitle");
 }
 
-function openSheet(){close_();closeMenu();resetSheetView();sum();updateCustomerAuthBox();updateSheetTitle();
+function openSheet(){closeAcct(false);close_();closeMenu();resetSheetView();sum();updateCustomerAuthBox();updateSheetTitle();
   $("ov").classList.add("on");$("sheet").classList.add("on");$("sheet").setAttribute("aria-hidden","false");
   refreshOpenOrder();
   /* Google থেকে ফেরার URL-এ ত্রুটি থাকলে শিট খোলার সময় একবার দেখানো হয় */
@@ -1111,7 +1138,7 @@ function openSheet(){close_();closeMenu();resetSheetView();sum();updateCustomerA
     setCheckoutMessage("authFail");
   }
 }
-function closeSheet(){$("sheet").classList.remove("on");$("sheet").setAttribute("aria-hidden","true");if(!$("adm").classList.contains("on"))$("ov").classList.remove("on")}
+function closeSheet(){$("sheet").classList.remove("on");$("sheet").setAttribute("aria-hidden","true");if(!$("adm").classList.contains("on")&&!$("acctDrawer").classList.contains("open"))$("ov").classList.remove("on")}
 $("sheetbtn").onclick=openSheet;$("mos").onclick=openSheet;$("sx").onclick=closeSheet;
 
 /* ===== ORDER HELPERS ===== */
@@ -1547,6 +1574,9 @@ $("loginDialog").addEventListener("close",()=>{
    শুধু অর্ডার নিশ্চিত করার সময় Google সাইন ইন লাগে। গ্রাহক লগইন
    কখনো #adm অ্যাক্সেস দেয় না—সেটি শুধু shop_admins + adminUser দিয়েই হয়। */
 let customerUser=null;
+let acctMsgKey="";
+/* Account-drawer order history: last loaded list, state, stale-response token, owning user and open slip. */
+let accountOrders=[],accountOrdersState="idle",accountOrdersRequest=0,accountOrdersUserKey="",openAccountOrder=null;
 /* সাইন-ইন ফেরার মেসেজ I18N key দিয়ে চিহ্নিত হয় (authOk / authFail) */
 /* Google থেকে ফেরার URL-এ error / error_description আছে কি না */
 function oauthErrorInUrl(){
@@ -1579,6 +1609,217 @@ function customerName(user){
   const meta=(user&&user.user_metadata)||{};
   return meta.full_name||meta.name||(user&&user.email)||"";
 }
+/* অ্যাকাউন্ট ড্রয়ার ও হেডার অ্যাভাটার: Google ছবি (referrer ছাড়া), না থাকলে/ব্যর্থ হলে নামের প্রথম অক্ষর। */
+function accountPhotoURL(user){
+  const meta=(user&&user.user_metadata)||{};
+  const avatar=typeof meta.avatar_url==="string"?meta.avatar_url.trim():"";
+  if(avatar)return avatar;
+  return typeof meta.picture==="string"?meta.picture.trim():"";
+}
+function accountInitialNode(user){
+  const name=(customerName(user)||"").trim()||t("customerFallback");
+  const span=document.createElement("span");
+  span.className="acct-initial";
+  span.textContent=Array.from(name)[0]||"";
+  return span;
+}
+function renderAccountAvatar(slot,user){
+  if(!slot)return;
+  slot.textContent="";
+  if(!user)return;
+  const photo=accountPhotoURL(user);
+  if(!photo){slot.appendChild(accountInitialNode(user));return;}
+  const img=document.createElement("img");
+  img.alt="";
+  img.decoding="async";
+  img.setAttribute("referrerpolicy","no-referrer");
+  img.addEventListener("error",()=>{
+    if(!img.parentNode)return;
+    slot.textContent="";
+    slot.appendChild(accountInitialNode(user));
+  },{once:true});
+  img.src=photo;
+  slot.appendChild(img);
+}
+const GUEST_AVATAR_HTML='<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="8" r="3.5"/><path d="M5.2 20a6.8 6.8 0 0 1 13.6 0"/></svg>';
+function setAccountMessage(key){
+  acctMsgKey=key||"";
+  const el=$("acctMsg");
+  if(el)el.textContent=acctMsgKey?t(acctMsgKey):"";
+}
+/* অ্যাকাউন্ট ড্রয়ারের অর্ডার ইতিহাস: শুধু প্রদর্শন, কোনো ডেটা বদলায় না। */
+const ACCT_ORDER_STATUS_KEYS={Pending:"accountOrderStatusPending",Confirmed:"accountOrderStatusConfirmed",Delivered:"accountOrderStatusDelivered",Cancelled:"accountOrderStatusCancelled"};
+const ACCT_PAYMENT_KEYS={"ক্যাশ অন ডেলিভারি":"payCod","cash on delivery":"payCod","cod":"payCod","বিকাশ":"payBkash","bkash":"payBkash","নগদ":"payNagad","nagad":"payNagad"};
+function accountUserKey(user){
+  if(!user)return "";
+  if(user.id!=null)return "id:"+String(user.id);
+  if(user.email)return "email:"+String(user.email);
+  return user;
+}
+function accountOrderStatusKey(o){
+  const raw=o&&typeof o.status==="string"?o.status.trim():"";
+  if(!raw)return "";
+  if(Object.prototype.hasOwnProperty.call(ACCT_ORDER_STATUS_KEYS,raw))return raw;
+  const lower=raw.toLowerCase();
+  return Object.keys(ACCT_ORDER_STATUS_KEYS).find(key=>key.toLowerCase()===lower)||"";
+}
+function accountPaymentLabel(value){
+  const raw=value==null?"":String(value).trim();
+  const lower=raw.toLowerCase();
+  const key=Object.prototype.hasOwnProperty.call(ACCT_PAYMENT_KEYS,lower)?ACCT_PAYMENT_KEYS[lower]:"";
+  return key?t(key):raw;
+}
+function accountOrderDate(value){
+  if(!value)return "";
+  const date=new Date(value);
+  if(isNaN(date.getTime()))return String(value);
+  try{
+    return date.toLocaleDateString(dateLocale(),{day:"numeric",month:"short",year:"numeric",timeZone:"Asia/Dhaka"});
+  }catch(e){
+    return String(value);
+  }
+}
+function accountOrderItemName(item){
+  const stored=item&&typeof item.name==="string"?item.name:"";
+  if(lang==="en"&&item&&item.id!=null){
+    const product=P.find(p=>String(p.id)===String(item.id));
+    if(product&&typeof product.ne==="string"&&product.ne.trim())return product.ne;
+  }
+  return stored;
+}
+function accountOrderSlipHTML(o,index){
+  const status=accountOrderStatusKey(o);
+  const rawStatus=o&&o.status!=null?String(o.status).trim():"";
+  const statusText=status?t(ACCT_ORDER_STATUS_KEYS[status]):rawStatus;
+  const updateRaw=Number(o.update_count);
+  const updateCount=Number.isFinite(updateRaw)&&updateRaw>0?Math.floor(updateRaw):0;
+  const code=o.order_code==null?"":String(o.order_code);
+  const total=Number(o.total);
+  const subtotal=Number(o.subtotal);
+  const fee=Number(o.delivery_fee);
+  const items=jsonArray(o.items).filter(item=>item&&typeof item==="object"&&!Array.isArray(item));
+  const itemRows=items.map(item=>{
+    const name=accountOrderItemName(item);
+    const qtyRaw=Number(item.qty),priceRaw=Number(item.price);
+    const qty=formatQty(Number.isFinite(qtyRaw)?qtyRaw:0,item.unit||"");
+    const amount=money(Math.round((Number.isFinite(priceRaw)?priceRaw:0)*(Number.isFinite(qtyRaw)?qtyRaw:0)));
+    return `<div class="acct-order-item"><span class="acct-order-name">${esc(name)}</span><span class="acct-order-amt">${esc(amount)}</span><span class="acct-order-qty">${esc(qty)}</span></div>`;
+  }).join("");
+  const feeText=Number.isFinite(fee)&&fee>0?money(fee):t("sumFree");
+  const open=openAccountOrder===index;
+  const detailId="acctOrderDetail-"+index;
+  return `<article class="acct-order${open?" open":""}">
+    <button type="button" class="acct-order-btn" data-acct-order-toggle="${index}" aria-expanded="${open?"true":"false"}" aria-controls="${detailId}">
+      <span class="acct-order-row acct-order-top"><span class="acct-order-code">${esc(code)}</span><span class="acct-order-total">${esc(money(Number.isFinite(total)?total:0))}</span></span>
+      <span class="acct-order-row acct-order-meta"><span class="acct-order-date">${esc(accountOrderDate(o.created_at))}</span>${statusText?`<span class="acct-order-status st-${status?status.toLowerCase():"unknown"}">${esc(statusText)}</span>`:""}</span>
+      ${updateCount>0?`<span class="acct-order-upd">${esc(t("accountOrderUpdated",{count:bn(updateCount)}))}</span>`:""}
+    </button>
+    <div class="acct-order-detail" id="${detailId}"${open?"":" hidden"}>
+      ${itemRows?`<div class="acct-order-items">${itemRows}</div>`:""}
+      <div class="acct-order-sums">
+        <div><span>${esc(t("sumSubtotal"))}</span><span>${esc(money(Number.isFinite(subtotal)?subtotal:0))}</span></div>
+        <div><span>${esc(t("sumDelivery"))}</span><span>${esc(feeText)}</span></div>
+        <div class="acct-order-grand"><span>${esc(t("sumTotal"))}</span><span>${esc(money(Number.isFinite(total)?total:0))}</span></div>
+        <div class="acct-order-pay"><span>${esc(t("infoPayment"))}</span><span>${esc(accountPaymentLabel(o.payment_method))}</span></div>
+      </div>
+    </div>
+  </article>`;
+}
+function renderAccountOrders(){
+  const list=$("acctOrderList");
+  if(!list)return;
+  if(!customerUser||accountOrdersState==="idle"){list.innerHTML="";return;}
+  if(accountOrdersState==="loading"){
+    list.innerHTML=`<p class="acct-order-state" role="status">${esc(t("accountOrdersLoading"))}</p>`;
+    return;
+  }
+  if(accountOrdersState==="error"){
+    list.innerHTML=`<div class="acct-order-state acct-order-err" role="alert"><p>${esc(t("accountOrdersError"))}</p><button type="button" class="acct-retry" data-acct-orders-retry>${esc(t("retry"))}</button></div>`;
+    return;
+  }
+  if(!accountOrders.length){
+    list.innerHTML=`<p class="acct-order-state">${esc(t("accountOrdersEmpty"))}</p>`;
+    return;
+  }
+  list.innerHTML=accountOrders.map(accountOrderSlipHTML).join("");
+}
+function resetAccountOrders(){
+  accountOrdersRequest++;
+  accountOrders=[];
+  accountOrdersState="idle";
+  openAccountOrder=null;
+}
+async function loadAccountOrders(){
+  const request=++accountOrdersRequest;
+  openAccountOrder=null;
+  accountOrders=[];
+  if(!customerUser){
+    accountOrdersState="idle";
+    renderAccountOrders();
+    return;
+  }
+  const owner=accountOrdersUserKey;
+  accountOrdersState="loading";
+  renderAccountOrders();
+  if(!sb){
+    accountOrdersState="error";
+    renderAccountOrders();
+    return;
+  }
+  try{
+    const result=await sb.rpc("get_my_orders");
+    if(request!==accountOrdersRequest||owner!==accountOrdersUserKey||!customerUser)return;
+    if(result&&result.error)throw result.error;
+    const parsed=jsonValue(result?result.data:null);
+    if(!Array.isArray(parsed))throw new Error("Invalid order history response");
+    if(request!==accountOrdersRequest||owner!==accountOrdersUserKey||!customerUser)return;
+    accountOrders=parsed.filter(o=>o&&typeof o==="object"&&!Array.isArray(o));
+    accountOrdersState=accountOrders.length?"ready":"empty";
+  }catch(e){
+    if(request!==accountOrdersRequest||owner!==accountOrdersUserKey||!customerUser)return;
+    console.error("account orders load failed:",e);
+    accountOrders=[];
+    accountOrdersState="error";
+  }
+  renderAccountOrders();
+}
+function updateAccountUI(){
+  const btn=$("acctBtn"),slot=$("acctBtnAvatar"),drawer=$("acctDrawer");
+  const who=$("acctWho"),guest=$("acctGuest"),signed=$("acctSigned"),photo=$("acctPhoto");
+  if(btn){
+    btn.classList.toggle("signed-in",!!customerUser);
+    if(slot){
+      renderAccountAvatar(slot,customerUser);
+      if(!customerUser)slot.innerHTML=GUEST_AVATAR_HTML;
+    }
+  }
+  if(!drawer||!who||!guest||!signed||!photo)return;
+  const nameEl=$("acctName"),emailEl=$("acctEmail");
+  if(customerUser){
+    const name=customerName(customerUser)||t("customerFallback");
+    const email=customerUser.email||"";
+    who.hidden=false;guest.hidden=true;signed.hidden=false;
+    renderAccountAvatar(photo,customerUser);
+    nameEl.textContent=name;
+    emailEl.textContent=email;
+    emailEl.hidden=!email;
+    setAccountMessage("");
+  }else{
+    who.hidden=true;guest.hidden=false;signed.hidden=true;
+    nameEl.textContent="";
+    emailEl.textContent="";
+    emailEl.hidden=true;
+    photo.textContent="";
+    setAccountMessage(acctMsgKey);
+  }
+  renderAccountOrders();
+  const active=document.activeElement;
+  const focusInside=!!(active&&drawer.contains(active)&&active.offsetParent!==null);
+  if(drawer.classList.contains("open")&&!focusInside){
+    const target=customerUser?$("acctSignOut"):$("acctGoogle");
+    if(target)try{target.focus({preventScroll:true});}catch(e){target.focus();}
+  }
+}
 function updateCustomerAuthBox(){
   const note=$("custAuthNote"),btn=$("googleSignIn"),who=$("custAuthUser");
   if(!note||!btn||!who)return;
@@ -1596,8 +1837,15 @@ function updateCustomerAuthBox(){
   }
 }
 function setCustomerUser(user){
-  customerUser=user||null;
+  const next=user||null;
+  const nextKey=accountUserKey(next);
+  if(nextKey!==accountOrdersUserKey){
+    accountOrdersUserKey=nextKey;
+    resetAccountOrders();
+  }
+  customerUser=next;
   updateCustomerAuthBox();
+  updateAccountUI();
   if(typeof syncReviewAuthUI==="function")syncReviewAuthUI();
   /* সেশন দেরিতে এলে খোলা শিটের ব্যর্থ বার্তাটি সফল বার্তায় বদলে যায় */
   if(customerUser&&$("sheet").classList.contains("on")&&checkoutMessageKey()==="authFail"){
@@ -1615,9 +1863,12 @@ function focusGoogleSignIn(){
   focusGoogleSignIn.timer=setTimeout(()=>btn.classList.remove("attention"),4000);
 }
 async function startGoogleSignIn(withCheckoutResume=true){
-  const btn=$("googleSignIn");
+  /* অ্যাকাউন্ট ড্রয়ার একই startGoogleSignIn(false) পথ ব্যবহার করে; ব্যর্থ বার্তা ড্রয়ারের ভিতরে দেখায় */
+  const accountMode=!withCheckoutResume&&$("acctDrawer")&&$("acctDrawer").classList.contains("open");
+  const btn=accountMode?$("acctGoogle"):$("googleSignIn");
   if(!sb){
     if(withCheckoutResume)setCheckoutMessage("errGoogleUnavailable");
+    else if(accountMode)setAccountMessage("errGoogleUnavailable");
     return false;
   }
   /* চেকআউট থেকে গেলে ফর্ম ও পেমেন্ট পছন্দ সংরক্ষণ; TrxID কখনো সংরক্ষণ হয় না */
@@ -1637,6 +1888,7 @@ async function startGoogleSignIn(withCheckoutResume=true){
         btn.textContent=t("authGoogle");
       }
       if(withCheckoutResume)setCheckoutMessage("errGoogleStart");
+      else if(accountMode)setAccountMessage("errGoogleStart");
       return false;
     }
     return true;
@@ -1646,21 +1898,73 @@ async function startGoogleSignIn(withCheckoutResume=true){
       btn.textContent=t("authGoogle");
     }
     if(withCheckoutResume)setCheckoutMessage("errGoogleStart");
+    else if(accountMode)setAccountMessage("errGoogleStart");
     return false;
   }
 }
-if($("googleSignIn"))$("googleSignIn").onclick=()=>{startGoogleSignIn(true);};
-if($("custSignOut"))$("custSignOut").onclick=async()=>{
-  const btn=$("custSignOut");
+function openAcct(){
+  const drawer=$("acctDrawer"),btn=$("acctBtn");
+  if(!drawer||!btn)return;
+  close_();
+  closeSheet();
+  closeAdm();
+  closeMenu();
+  setAccountMessage("");
+  $("ov").classList.add("on");
+  drawer.classList.add("open");
+  drawer.setAttribute("aria-hidden","false");
+  btn.setAttribute("aria-expanded","true");
+  updateAccountUI();
+  if(customerUser)loadAccountOrders();
+  const target=$("acctClose");
+  if(target)try{target.focus({preventScroll:true});}catch(e){target.focus();}
+}
+function closeAcct(restoreFocus=true){
+  const drawer=$("acctDrawer"),btn=$("acctBtn");
+  if(!drawer)return;
+  const wasOpen=drawer.classList.contains("open");
+  drawer.classList.remove("open");
+  drawer.setAttribute("aria-hidden","true");
+  if(btn)btn.setAttribute("aria-expanded","false");
+  if(!$("sheet").classList.contains("on")&&!$("adm").classList.contains("on"))$("ov").classList.remove("on");
+  if(wasOpen&&restoreFocus&&btn){
+    try{btn.focus({preventScroll:true});}catch(e){btn.focus();}
+  }
+}
+async function signOutCustomer(btn){
   if(!sb){setCustomerUser(null);return;}
-  btn.disabled=true;
+  if(btn)btn.disabled=true;
   try{await sb.auth.signOut();}catch(e){}
-  btn.disabled=false;
+  if(btn)btn.disabled=false;
   setCustomerUser(null);
   /* অ্যাডমিন ও গ্রাহক একই Supabase সেশন ভাগ করেন */
   if(adminUser){adminUser=null;adminButton();if($("adm").classList.contains("on"))closeAdm();}
   setCheckoutMessage("msgSignedOut");
-};
+}
+if($("googleSignIn"))$("googleSignIn").onclick=()=>{startGoogleSignIn(true);};
+if($("custSignOut"))$("custSignOut").onclick=()=>signOutCustomer($("custSignOut"));
+if($("acctSignOut"))$("acctSignOut").onclick=()=>signOutCustomer($("acctSignOut"));
+if($("acctGoogle"))$("acctGoogle").onclick=()=>{setAccountMessage("");startGoogleSignIn(false);};
+if($("acctBtn"))$("acctBtn").onclick=openAcct;
+if($("acctClose"))$("acctClose").onclick=()=>closeAcct();
+if($("acctOrderList"))$("acctOrderList").addEventListener("click",event=>{
+  const retry=event.target.closest?event.target.closest("[data-acct-orders-retry]"):null;
+  if(retry){loadAccountOrders();return;}
+  const toggle=event.target.closest?event.target.closest("[data-acct-order-toggle]"):null;
+  if(!toggle)return;
+  const index=Number(toggle.getAttribute("data-acct-order-toggle"));
+  if(!Number.isInteger(index))return;
+  const next=openAccountOrder===index?null:index;
+  openAccountOrder=next;
+  $("acctOrderList").querySelectorAll("[data-acct-order-toggle]").forEach(btn=>{
+    const isOpen=Number(btn.getAttribute("data-acct-order-toggle"))===next;
+    btn.setAttribute("aria-expanded",String(isOpen));
+    const slip=btn.closest(".acct-order");
+    if(slip)slip.classList.toggle("open",isOpen);
+    const detail=btn.getAttribute("aria-controls")?document.getElementById(btn.getAttribute("aria-controls")):null;
+    if(detail)detail.hidden=!isOpen;
+  });
+});
 if(sb){
   sb.auth.getSession().then(async({data})=>{
     const u=data&&data.session?data.session.user:null;
@@ -1679,6 +1983,7 @@ if(sb){
   });
 }
 updateCustomerAuthBox();
+updateAccountUI();
 /* সাইন-ইনের আগে সংরক্ষণ করা ফর্ম ফিরিয়ে আনা; মেয়াদ ১৫ মিনিট, একবারই চলে */
 function fillIfEmpty(id,value){
   const el=$(id);
@@ -2576,6 +2881,7 @@ function openAdm(){
     loginAdmin();
     return;
   }
+  closeAcct(false);
   close_();
   closeMenu();
   aList();
@@ -2586,10 +2892,10 @@ function openAdm(){
   $("adm").classList.add("on");
   $("adm").setAttribute("aria-hidden","false");
 }
-function closeAdm(){$("adm").classList.remove("on");$("adm").setAttribute("aria-hidden","true");if(!$("sheet").classList.contains("on"))$("ov").classList.remove("on")}
+function closeAdm(){$("adm").classList.remove("on");$("adm").setAttribute("aria-hidden","true");if(!$("sheet").classList.contains("on")&&!$("acctDrawer").classList.contains("open"))$("ov").classList.remove("on")}
 $("madm").onclick=loginAdmin;$("ax").onclick=closeAdm;
-$("ov").addEventListener("click",()=>{closeSheet();closeAdm()});
-document.addEventListener("keydown",e=>{if(e.key==="Escape"){closeSheet();closeAdm();closeMenu();close_()}});
+$("ov").addEventListener("click",()=>{closeSheet();closeAdm();closeAcct()});
+document.addEventListener("keydown",e=>{if(e.key==="Escape"){closeSheet();closeAdm();closeMenu();close_();closeAcct()}});
 
 
 /* ── হিরো সার্চ ───────────────────────────────────────────────
